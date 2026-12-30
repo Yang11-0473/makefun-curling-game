@@ -2,11 +2,12 @@
 // the Crimson skip's turns, end scoring and the hammer, all wired to the
 // physics, AI, renderer and synth audio modules.
 
-import { DIFFICULTIES, ENDS_IN_MATCH, SHEET, SHOT_PRESETS, STONES_PER_TEAM, TEAMS, VIEW, powerToSpeed } from './config.js';
+import { DIFFICULTIES, ENDS_IN_MATCH, HOUSE, SHEET, SHOT_PRESETS, STONES_PER_TEAM, TEAMS, VIEW, powerToSpeed } from './config.js';
 import { anyMoving, cloneStone, makeStone, scoreEnd, stepStones, stoneSpeed } from './physics.js';
 import { chooseAiShot } from './ai.js';
 import { difficultyButtonRect, drawScene, iconButtonRect, playButtonRect, presetButtonRect } from './render.js';
 import { RinkAudio } from './audio.js';
+import { CommentaryBooth } from './commentary.js';
 
 const canvas = document.getElementById('rink');
 const ctx = canvas.getContext('2d');
@@ -24,6 +25,7 @@ fitCanvas();
 window.addEventListener('resize', fitCanvas);
 
 const audio = new RinkAudio();
+const booth = new CommentaryBooth();
 
 const state = {
   phase: 'menu', // menu | aim | charging | sliding | aiAim | settling | banner | over
@@ -63,9 +65,28 @@ const state = {
   aiShot: null,
   phaseTimer: 0,
   fastForward: false,
+  // Broadcast package state: commentary strap, director camera, replay.
+  commentary: null,
+  voiceOn: false,
+  ambienceOn: true,
+  difficultyName: 'CLUB',
+  camera: { x: 640, y: 353, zoom: 1 },
+  replay: { active: false, age: 0, duration: 2.6, frames: [], focusIndex: 0 },
+  recording: null,
+  shotStats: null,
   mouse: { x: 1032, y: 353, down: false, wiggle: 0, lastX: 0, lastDirection: 0 },
   keys: new Set(),
 };
+
+// Put a commentary line on the lower-third strap, tinted by team.
+function say(event, tag, vars = {}, ttl = 4.2, team = null) {
+  const line = booth.say(event, tag, vars, ttl);
+  if (line) {
+    line.accent = team === null ? '#f4c542' : TEAMS[team].colour;
+    state.commentary = line;
+  }
+  return line;
+}
 
 function resetMatch() {
   state.end = 1;
@@ -73,8 +94,14 @@ function resetMatch() {
   state.endScores = [];
   state.paused = false;
   state.tutorialStep = 0;
+  state.difficultyName = DIFFICULTIES[state.difficulty].name;
+  state.replay.active = false;
   state.hammer = Math.random() < 0.5 ? 0 : 1;
+  audio.ensureStarted();
+  audio.sting();
+  audio.cheer(0.45, 1.6);
   startEnd();
+  say('matchStart', 'LIVE · 比赛开始', {}, 5);
 }
 
 function startEnd() {
@@ -84,6 +111,9 @@ function startEnd() {
   state.countingIds = new Set();
   state.banner = null;
   state.turnTeam = 1 - state.hammer; // hammer team throws last
+  if (state.end > 1) {
+    say('endStart', `END ${state.end} · 第 ${state.end} 局`, { end: state.end }, 4);
+  }
   beginTurn();
 }
 
@@ -105,6 +135,9 @@ function beginTurn() {
       ? '① Mouse aims — the line bends with the turn.'
       : 'Aim, pick a shot, hold SPACE for weight.';
     refreshAimPath(SHOT_PRESETS[state.preset].power);
+    if (state.thrown[team] === 0 && state.end > 1) {
+      say('playerTurn', 'AZURE · 蓝队投壶', {}, 3.6, team);
+    }
   } else {
     const stonesLeft = STONES_PER_TEAM - state.thrown[team];
     const level = DIFFICULTIES[state.difficulty];
@@ -116,6 +149,9 @@ function beginTurn() {
     state.headline = `Crimson skip calls a ${state.aiShot.label.toUpperCase()}`;
     state.instruction = 'Watch the Crimson line.';
     refreshAimPath(state.aiShot.power);
+    if (state.thrown[team] === 0 && state.end > 1) {
+      say('aiTurn', 'CRIMSON · 红队投壶', {}, 3.6, team);
+    }
   }
 }
 
@@ -161,8 +197,16 @@ function deliver(angle, power, spin) {
   state.phase = 'sliding';
   state.power = 0;
   state.aimPath = [];
+  // Director records every shot so a big hit can be replayed in slow-mo.
+  state.recording = { frames: [], timer: 0, focusId: stone.id };
+  state.shotStats = {
+    team: stone.team, maxHit: 0, takeout: false, sweptHard: false,
+    preset: state.preset, hitCommentaryAt: 0,
+  };
   audio.ensureStarted();
   audio.release();
+  audio.setCrowd(0.12); // arena holds its breath for the delivery
+  say('deliver', TEAMS[stone.team].human ? 'AZURE · 出手' : 'CRIMSON · 出手', {}, 3.2, stone.team);
   const mine = TEAMS[stone.team].human;
   state.headline = mine ? 'Stone away — sweep it home!' : 'Crimson stone travelling…';
   state.instruction = mine
@@ -171,6 +215,43 @@ function deliver(angle, power, spin) {
       : 'Wiggle mouse or hold S to sweep.')
     : 'Crimson sweepers judge the weight.';
   if (mine && state.tutorialStep < 3) state.tutorialStep = 3;
+}
+
+// After a stone rests: commentary verdict, crowd reaction, and a replay
+// cut if the shot was heavy enough to deserve one.
+function evaluateShot() {
+  const stats = state.shotStats;
+  const stone = state.travellingStone;
+  if (!stats || !stone) return false;
+  const dist = Math.hypot(stone.x - HOUSE.x, stone.y - HOUSE.y);
+  const counting = state.countingIds.has(stone.id);
+  if (stats.takeout) {
+    say('takeout', 'TAKEOUT · 精彩击打', {}, 4.4, stats.team);
+    audio.cheer(0.85, 2.2);
+  } else if (!stone.out && dist <= 46) {
+    say('drawGood', 'SHOT ROCK · 最佳位置', {}, 4.2, stats.team);
+    audio.cheer(0.65, 1.8);
+  } else if (!stone.out && stone.x > SHEET.hogFarX && stone.x < HOUSE.x - 112) {
+    say('guard', 'GUARD · 保护壶', {}, 3.6, stats.team);
+    audio.cheer(0.3, 1.1);
+  } else if (stone.out) {
+    say('miss', 'NO SCORE · 未得分', {}, 3.6, stats.team);
+    audio.gasp(0.45);
+  } else if (counting) {
+    audio.cheer(0.4, 1.2);
+  }
+  const replayWorthy = stats.maxHit >= 215 || stats.takeout;
+  if (replayWorthy && state.recording && state.recording.frames.length > 8) {
+    const frames = state.recording.frames;
+    const focusIndex = Math.max(0, frames[0].findIndex((s) => s.id === state.recording.focusId));
+    state.replay = {
+      active: true, age: 0, duration: 2.7, frames, focusIndex,
+    };
+    state.phase = 'replay';
+    say('replay', 'REPLAY · 回放', {}, 2.6, stats.team);
+    return true;
+  }
+  return false;
 }
 
 function finishStone() {
@@ -199,6 +280,19 @@ function finishEnd() {
   state.endScores.push(endScore);
   state.countingIds = new Set(result.counting.map((s) => s.id));
   audio.scoreChime(result.team === 0);
+  const matchOverEarly = state.end >= ENDS_IN_MATCH;
+  if (matchOverEarly) {
+    say('matchEnd', 'FULL TIME · 终场', {}, 6);
+    audio.cheer(1, 3.4);
+    audio.sting();
+  } else if (result.team >= 0) {
+    say('score', `END ${state.end} · 本局得分`,
+      { team: TEAMS[result.team].name, points: result.points }, 5, result.team);
+    audio.cheer(Math.min(1, 0.45 + result.points * 0.18), 2.4);
+  } else {
+    say('blank', `END ${state.end} · 空局`, {}, 4.4);
+    audio.cheer(0.25, 1.2);
+  }
 
   const matchOver = state.end >= ENDS_IN_MATCH;
   const title = result.team < 0
@@ -266,9 +360,13 @@ canvas.addEventListener('pointerdown', (event) => {
   const point = canvasPoint(event);
   state.mouse.down = true;
   // Corner icons work in every phase: sound, pause, help.
-  for (const [index, action] of ['sound', 'pause', 'help'].entries()) {
+  for (const [index, action] of ['sound', 'voice', 'pause', 'help'].entries()) {
     if (inside(point, iconButtonRect(index))) {
       if (action === 'sound') state.muted = audio.toggleMute();
+      if (action === 'voice') {
+        state.voiceOn = booth.setVoice(!state.voiceOn);
+        state.instruction = state.voiceOn ? 'Spoken commentary on (V).' : 'Spoken commentary off.';
+      }
       if (action === 'pause' && state.phase !== 'menu') state.paused = !state.paused;
       if (action === 'help') state.showHelp = !state.showHelp;
       audio.uiClick();
@@ -277,10 +375,16 @@ canvas.addEventListener('pointerdown', (event) => {
   }
   if (state.showHelp) { state.showHelp = false; return; }
   if (state.paused) return;
+  if (state.phase === 'replay') {
+    state.replay.active = false;
+    finishStone();
+    return;
+  }
   if (state.phase === 'menu') {
     for (let i = 0; i < DIFFICULTIES.length; i++) {
       if (inside(point, difficultyButtonRect(i))) {
         state.difficulty = i;
+        state.difficultyName = DIFFICULTIES[i].name;
         audio.uiClick();
         return;
       }
@@ -342,6 +446,23 @@ window.addEventListener('keydown', (event) => {
   if (key === 'm') {
     state.muted = audio.toggleMute();
     state.instruction = state.muted ? 'Sound off. Press M to unmute.' : 'Sound on.';
+    return;
+  }
+  if (key === 'v') {
+    state.voiceOn = booth.setVoice(!state.voiceOn);
+    state.instruction = state.voiceOn
+      ? 'Spoken commentary on. Subtitles stay either way.'
+      : 'Spoken commentary off.';
+    return;
+  }
+  if (key === 'b') {
+    state.ambienceOn = audio.toggleAmbience();
+    state.instruction = state.ambienceOn ? 'Crowd ambience on (B).' : 'Crowd ambience off.';
+    return;
+  }
+  if (state.phase === 'replay' && (key === ' ' || key === 'enter')) {
+    state.replay.active = false;
+    finishStone();
     return;
   }
   if (key === 'h' || key === '?') {
@@ -447,10 +568,44 @@ function updateSliding(dt) {
   for (let i = 0; i < steps; i++) {
     stepStones(state.stones, dt, state.sweeping, events);
   }
+  // Record stone positions for a possible slow-motion replay.
+  if (state.recording) {
+    state.recording.timer -= dt;
+    if (state.recording.timer <= 0) {
+      state.recording.timer = 0.07;
+      state.recording.frames.push(state.stones.map((s) => ({
+        id: s.id, team: s.team, x: s.x, y: s.y, angle: s.angle, out: s.out,
+      })));
+      if (state.recording.frames.length > 220) state.recording.frames.shift();
+    }
+  }
+  if (state.shotStats && state.sweeping && state.sweepIntensity > 0.82 &&
+      !state.shotStats.sweptHard) {
+    state.shotStats.sweptHard = true;
+    say('sweep', 'SWEEP · 扫冰！', {}, 3.4, state.shotStats.team);
+    audio.cheer(0.35, 1.1);
+  }
+
   for (const event of events) {
+    if (event.type === 'out' && state.shotStats && event.stone &&
+        event.stone.team !== state.shotStats.team && event.stone.delivered) {
+      // A rival stone driven out of play after contact is a takeout.
+      if (state.shotStats.maxHit > 60) state.shotStats.takeout = true;
+    }
     if (event.type === 'hit') {
       spawnHitParticles(event);
       audio.clack(event.strength);
+      if (state.shotStats) {
+        state.shotStats.maxHit = Math.max(state.shotStats.maxHit, event.strength);
+        if (event.strength > 130) {
+          audio.gasp(Math.min(1, event.strength / 320));
+          const nowMs = performance.now();
+          if (nowMs - state.shotStats.hitCommentaryAt > 2600) {
+            state.shotStats.hitCommentaryAt = nowMs;
+            say('hit', 'CONTACT · 重撞！', {}, 3.2, state.shotStats.team);
+          }
+        }
+      }
       // Impact feedback scaled by strength: a flash ring, and a small
       // screen shake only on genuinely heavy contact.
       state.flashes.push({ x: event.x, y: event.y, r: 12, life: 1, strength: event.strength });
@@ -490,6 +645,13 @@ function updateSliding(dt) {
     state.phaseTimer = 0.55;
     state.sweeping = false;
     audio.setTravel(0, false);
+    updateCounting();
+    evaluateShot();
+    if (state.phase === 'replay') {
+      // Replay runs, then finishStone advances the turn.
+    } else {
+      audio.setCrowd(0.4);
+    }
   }
 }
 
@@ -505,6 +667,31 @@ function frame(now) {
   }
   state.bannerAge += dt;
   state.shake = Math.max(0, state.shake - dt * 26);
+  booth.update(dt);
+  if (booth.current !== state.commentary) state.commentary = booth.current;
+
+  // Director's camera targets per phase, eased so cuts feel like pushes.
+  const camTarget = { x: 640, y: 353, zoom: 1 };
+  if (state.phase === 'sliding' && state.travellingStone) {
+    const s = state.travellingStone;
+    camTarget.x = 640 + Math.max(0, Math.min(1, (s.x - 420) / 560)) * 300;
+    camTarget.y = 353 + (s.y - 353) * 0.18;
+    camTarget.zoom = 1 + Math.max(0, Math.min(1, (s.x - 420) / 560)) * 0.10;
+  } else if (state.phase === 'replay') {
+    camTarget.x = 900;
+    camTarget.zoom = 1.12;
+  } else if (state.phase === 'banner' || state.phase === 'over') {
+    camTarget.zoom = 0.985;
+  }
+  const ease = Math.min(1, dt * 2.6);
+  state.camera.x += (camTarget.x - state.camera.x) * ease;
+  state.camera.y += (camTarget.y - state.camera.y) * ease;
+  state.camera.zoom += (camTarget.zoom - state.camera.zoom) * ease;
+
+  // Crowd bed follows the broadcast rhythm of the match.
+  if (state.phase === 'menu') audio.setCrowd(0.3);
+  else if (state.phase === 'aim' || state.phase === 'aiAim' || state.phase === 'charging') audio.setCrowd(0.22);
+  else if (state.phase === 'banner' || state.phase === 'over') audio.setCrowd(0.75);
 
   if (state.phase === 'charging') {
     state.power += state.chargeDirection * dt * 0.52;
@@ -525,6 +712,12 @@ function frame(now) {
   } else if (state.phase === 'settling') {
     state.phaseTimer -= dt;
     if (state.phaseTimer <= 0) finishStone();
+  } else if (state.phase === 'replay') {
+    state.replay.age += dt;
+    if (state.replay.age >= state.replay.duration) {
+      state.replay.active = false;
+      finishStone();
+    }
   }
 
   for (const mark of state.brushMarks) mark.life -= dt * 0.30;
@@ -551,3 +744,5 @@ requestAnimationFrame(frame);
 
 // Exposed for local play-testing and screenshot automation.
 window.__aurora = state;
+window.__auroraBooth = booth;
+window.__auroraAudio = audio;

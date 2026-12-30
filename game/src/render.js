@@ -1,8 +1,11 @@
 // Rendering: the whole rink is drawn with Canvas 2D every frame — pebbled
-// ice, painted house, granite stones with team handles, brush trails,
-// sweepers, scoreboard and control panel. No image assets at all.
+// ice, painted house, granite stones with team handles, brush trails and
+// sweepers, all wrapped in a television broadcast package: channel ident,
+// LIVE scorebug, rolling ticker, commentary lower-third, replay wipe and
+// a director's camera that pushes in on the house. No image assets at all.
 
 import { DIFFICULTIES, ENDS_IN_MATCH, HOUSE, SHEET, SHOT_PRESETS, STONE_RADIUS, TEAMS, VIEW } from './config.js';
+import { tickerItems } from './commentary.js';
 
 const FONT = '"Avenir Next", "Segoe UI", system-ui, sans-serif';
 
@@ -18,9 +21,9 @@ export function difficultyButtonRect(index) {
   return { x: VIEW.width / 2 - 270 + index * 186, y: 336, w: 174, h: 58 };
 }
 
-// Corner icons in the scoreboard: sound, pause, help.
+// Corner icons in the scorebug: sound, voice commentary, pause, help.
 export function iconButtonRect(index) {
-  return { x: VIEW.width - 196 + index * 54, y: 24, w: 46, h: 40 };
+  return { x: VIEW.width - 252 + index * 54, y: 24, w: 46, h: 40 };
 }
 
 function roundedRect(ctx, x, y, w, h, r) {
@@ -297,7 +300,12 @@ function drawTrails(ctx, state) {
 }
 
 function drawIcons(ctx, state) {
-  const glyphs = [state.muted ? '✕' : '♪', state.paused ? '▶' : '❚❚', '?'];
+  const glyphs = [
+    state.muted ? '✕' : '♪',
+    state.voiceOn ? 'VO' : 'vo',
+    state.paused ? '▶' : '❚❚',
+    '?',
+  ];
   glyphs.forEach((glyph, i) => {
     const rect = iconButtonRect(i);
     ctx.save();
@@ -314,44 +322,78 @@ function drawIcons(ctx, state) {
   });
 }
 
-function drawScoreboard(ctx, state) {
+function drawScoreboard(ctx, state, time = 0) {
   ctx.save();
-  ctx.fillStyle = 'rgba(8,26,42,0.88)';
-  roundedRect(ctx, 36, 18, VIEW.width - 72, 92, 16);
+  // Broadcast scorebug: dark glass bar, gold keyline, channel ident left.
+  const barGrad = ctx.createLinearGradient(36, 18, 36, 110);
+  barGrad.addColorStop(0, 'rgba(10,34,56,0.96)');
+  barGrad.addColorStop(1, 'rgba(5,18,32,0.94)');
+  ctx.fillStyle = barGrad;
+  roundedRect(ctx, 36, 18, VIEW.width - 72, 92, 14);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(147,197,253,0.4)';
+  ctx.strokeStyle = 'rgba(147,197,253,0.45)';
   ctx.lineWidth = 1.5;
   ctx.stroke();
+  ctx.fillStyle = '#f4c542';
+  ctx.fillRect(52, 106, VIEW.width - 104, 3);
 
+  // Channel ident: house roundel + wordmark, like a station logo bug.
+  ctx.save();
+  ctx.translate(76, 52);
+  const ringColours = ['#1d6fb8', '#ffffff', '#d63a4e', '#ffffff'];
+  [17, 12, 7.5, 3].forEach((r, i) => {
+    ctx.fillStyle = ringColours[i];
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.restore();
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#9fd8ff';
-  ctx.font = `800 25px ${FONT}`;
-  ctx.fillText('AURORA SHEET', 58, 56);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `900 24px ${FONT}`;
+  ctx.fillText('AURORA', 104, 50);
+  ctx.fillStyle = '#f4c542';
+  ctx.font = `900 24px ${FONT}`;
+  ctx.fillText('SPORTS', 104, 76);
+
+  // LIVE pill with a pulsing record dot.
+  const liveOn = state.phase !== 'menu';
+  const pulse = 0.65 + 0.35 * Math.sin(time * 0.006);
+  ctx.fillStyle = liveOn ? '#d63a4e' : 'rgba(255,255,255,0.18)';
+  roundedRect(ctx, 238, 32, 86, 30, 8);
+  ctx.fill();
+  ctx.fillStyle = liveOn ? `rgba(255,255,255,${pulse})` : 'rgba(255,255,255,0.6)';
+  ctx.beginPath();
+  ctx.arc(256, 47, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `900 19px ${FONT}`;
+  ctx.fillText(liveOn ? 'LIVE' : 'STUDIO', 268, 54);
   ctx.fillStyle = 'rgba(220,240,255,0.75)';
-  ctx.font = `600 15px ${FONT}`;
-  ctx.fillText('curling under northern lights', 58, 82);
+  ctx.font = `600 13px ${FONT}`;
+  ctx.fillText('极光体育台 · 直播', 238, 82);
 
   // End, hammer and stones still to come.
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffffff';
   ctx.font = `800 27px ${FONT}`;
-  ctx.fillText(`END ${Math.min(state.end, ENDS_IN_MATCH)} / ${ENDS_IN_MATCH}`, 430, 54);
+  ctx.fillText(`END ${Math.min(state.end, ENDS_IN_MATCH)} / ${ENDS_IN_MATCH}`, 452, 54);
   const hammerTeam = TEAMS[state.hammer];
   ctx.font = `700 17px ${FONT}`;
   ctx.fillStyle = hammerTeam.light;
-  ctx.fillText(`HAMMER: ${hammerTeam.name}`, 430, 84);
+  ctx.fillText(`HAMMER ${hammerTeam.short}`, 452, 84);
 
-  // Big score.
-  ctx.font = `900 44px ${FONT}`;
+  // Big score, team-colour plates like a TV scorebug.
+  ctx.font = `900 42px ${FONT}`;
   ctx.fillStyle = TEAMS[0].light;
   ctx.textAlign = 'right';
-  ctx.fillText(`${TEAMS[0].name} ${state.scores[0]}`, 742, 68);
+  ctx.fillText(`${TEAMS[0].short} ${state.scores[0]}`, 690, 68);
   ctx.fillStyle = 'rgba(255,255,255,0.8)';
   ctx.textAlign = 'center';
-  ctx.fillText('—', 766, 68);
+  ctx.fillText('—', 714, 68);
   ctx.fillStyle = TEAMS[1].light;
   ctx.textAlign = 'left';
-  ctx.fillText(`${state.scores[1]} ${TEAMS[1].name}`, 790, 68);
+  ctx.fillText(`${state.scores[1]} ${TEAMS[1].short}`, 738, 68);
 
   // End-by-end mini table and remaining-stone pips.
   ctx.font = `700 14px ${FONT}`;
@@ -360,17 +402,165 @@ function drawScoreboard(ctx, state) {
   const endsText = state.endScores.length
     ? state.endScores.map((e, i) => `E${i + 1} ${e[0]}-${e[1]}`).join('   ')
     : 'first end under way';
-  ctx.fillText(endsText, 730, 94);
+  ctx.fillText(endsText, 712, 94);
 
   for (const team of TEAMS) {
     const remaining = 8 - state.thrown[team.id];
-    const startX = team.id === 0 ? 58 : VIEW.width - 58 - 8 * 19;
+    const startX = team.id === 0 ? 104 : 872;
     for (let i = 0; i < 8; i++) {
       ctx.fillStyle = i < remaining ? team.colour : 'rgba(255,255,255,0.16)';
       ctx.beginPath();
       ctx.arc(startX + i * 19 + 7, 96, 6.5, 0, Math.PI * 2);
       ctx.fill();
     }
+  }
+  ctx.restore();
+}
+
+// Rolling information ticker between the sheet and the control panel,
+// the strip every sports channel runs along the bottom of the picture.
+function drawTicker(ctx, state, time) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(5,18,32,0.96)';
+  ctx.fillRect(36, 576, VIEW.width - 72, 20);
+  ctx.fillStyle = '#d63a4e';
+  ctx.fillRect(36, 576, 118, 20);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `900 13px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillText('赛况 TICKER', 95, 591);
+
+  const text = tickerItems(state, TEAMS);
+  ctx.font = `700 13.5px ${FONT}`;
+  const width = Math.max(1, ctx.measureText(text).width);
+  const speed = state.phase === 'menu' ? 0.028 : 0.045; // px per ms
+  const offset = (time * speed) % width;
+  ctx.beginPath();
+  ctx.rect(154, 576, VIEW.width - 72 - 118, 20);
+  ctx.clip();
+  ctx.fillStyle = 'rgba(234,246,255,0.92)';
+  ctx.textAlign = 'left';
+  for (let x = 160 - offset; x < VIEW.width - 36; x += width) {
+    ctx.fillText(text, x, 591);
+  }
+  ctx.restore();
+}
+
+// Lower-third strap: commentary subtitles and player introductions slide
+// in over the bottom-left of the picture, broadcast style.
+function drawLowerThird(ctx, state) {
+  const item = state.commentary;
+  if (!item) return;
+  const slide = Math.min(1, item.age / 0.32);
+  const ease = 1 - (1 - slide) * (1 - slide);
+  const fadeOut = Math.min(1, Math.max(0, (item.ttl - item.age) / 0.4));
+  const x = 52 - (1 - ease) * 90;
+  const y = 478;
+  const w = 640;
+  ctx.save();
+  ctx.globalAlpha = Math.min(ease, fadeOut);
+  // Strap body with angled team-colour edge.
+  ctx.fillStyle = 'rgba(5,18,32,0.90)';
+  roundedRect(ctx, x, y, w, 88, 10);
+  ctx.fill();
+  ctx.fillStyle = item.accent || '#f4c542';
+  ctx.fillRect(x, y, 8, 88);
+  ctx.fillStyle = '#d63a4e';
+  roundedRect(ctx, x + 18, y + 10, 150, 22, 6);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `900 13px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillText(item.tag || 'COMMENTARY 解说', x + 93, y + 26);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `800 19px ${FONT}`;
+  const en = item.en.length > 58 ? `${item.en.slice(0, 57)}…` : item.en;
+  ctx.fillText(en, x + 18, y + 58);
+  ctx.fillStyle = 'rgba(201,236,255,0.92)';
+  ctx.font = `600 15.5px ${FONT}`;
+  ctx.fillText(item.zh, x + 18, y + 80);
+  ctx.restore();
+}
+
+// Replay wipe + ghost trajectory: after a heavy hit the director cuts to
+// a slow-motion re-run of the recorded stone positions.
+function drawReplay(ctx, state) {
+  const replay = state.replay;
+  if (!replay || !replay.active) return;
+  const t = replay.age / replay.duration;
+  ctx.save();
+  // Diagonal wipe bars sweeping across at the cut points.
+  const wipe = t < 0.14 ? t / 0.14 : t > 0.88 ? (1 - t) / 0.12 : 0;
+  if (wipe > 0) {
+    ctx.fillStyle = 'rgba(244,197,66,0.88)';
+    for (let i = 0; i < 3; i++) {
+      const bx = -320 + wipe * (VIEW.width + 640) - i * 64;
+      ctx.beginPath();
+      ctx.moveTo(bx, VIEW.height);
+      ctx.lineTo(bx + 92, 0);
+      ctx.lineTo(bx + 128, 0);
+      ctx.lineTo(bx + 36, VIEW.height);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  // REPLAY bug, top-right under the scorebug.
+  ctx.fillStyle = 'rgba(5,18,32,0.92)';
+  roundedRect(ctx, VIEW.width - 252, 122, 216, 44, 10);
+  ctx.fill();
+  ctx.strokeStyle = '#f4c542';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = '#f4c542';
+  ctx.font = `900 26px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillText('◀◀ REPLAY', VIEW.width - 144, 153);
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.font = `700 13px ${FONT}`;
+  ctx.fillText('慢动作回放 · 点击跳过', VIEW.width - 144, 182 - 4);
+
+  // Ghost stones along the recorded frames, eased slow-motion. They live
+  // in sheet coordinates, so re-apply the director's camera transform.
+  const frames = replay.frames;
+  if (frames.length > 1) {
+    const cam = state.camera || { x: 640, y: 353, zoom: 1 };
+    ctx.save();
+    if (Math.abs(cam.zoom - 1) > 0.001) {
+      ctx.translate(640, 353);
+      ctx.scale(cam.zoom, cam.zoom);
+      ctx.translate(-cam.x, -cam.y);
+    }
+    const pos = Math.min(0.999, Math.max(0, (t - 0.08) / 0.8));
+    const index = pos * (frames.length - 1);
+    const lo = Math.floor(index);
+    const hi = Math.min(frames.length - 1, lo + 1);
+    const frac = index - lo;
+    // Trail of the travelling stone up to the current replay instant.
+    ctx.strokeStyle = 'rgba(244,197,66,0.75)';
+    ctx.lineWidth = 3.5;
+    ctx.setLineDash([2, 9]);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let i = 0; i <= lo; i++) {
+      const s = frames[i][replay.focusIndex];
+      if (!s) continue;
+      if (i === 0) ctx.moveTo(s.x, s.y); else ctx.lineTo(s.x, s.y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    frames[lo].forEach((s, i) => {
+      const next = frames[hi][i] || s;
+      const ghost = {
+        ...s,
+        x: s.x + (next.x - s.x) * frac,
+        y: s.y + (next.y - s.y) * frac,
+      };
+      ctx.globalAlpha = 0.82;
+      drawStone(ctx, ghost, false);
+      ctx.globalAlpha = 1;
+    });
+    ctx.restore();
   }
   ctx.restore();
 }
@@ -441,7 +631,7 @@ function drawControlPanel(ctx, state) {
   ctx.font = `600 14px ${FONT}`;
   ctx.fillStyle = 'rgba(159,216,255,0.75)';
   ctx.fillText('Q/E turn · sweep: wiggle or S', 58, 682);
-  ctx.fillText('P pause · R restart · H help · M sound', 58, 700 - 4);
+  ctx.fillText('P pause · R restart · H help · M sound · V voice · B crowd', 58, 700 - 4);
 
   // Shot preset buttons.
   SHOT_PRESETS.forEach((preset, i) => {
@@ -544,19 +734,27 @@ function drawBanner(ctx, state) {
   ctx.fillStyle = accent;
   roundedRect(ctx, 258, cardY + 14, 764, 6, 3);
   ctx.fill();
+  // Studio strap across the settlement card.
+  ctx.fillStyle = '#d63a4e';
+  roundedRect(ctx, VIEW.width / 2 - 190, cardY + 18, 380, 26, 8);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `900 16px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillText(state.phase === 'over' ? 'FULL TIME · 终场演播室' : 'STUDIO ANALYSIS · 局间分析', VIEW.width / 2, cardY + 37);
 
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffffff';
-  ctx.font = `900 46px ${FONT}`;
-  ctx.fillText(state.banner.title, VIEW.width / 2, cardY + 72);
-  ctx.font = `600 21px ${FONT}`;
+  ctx.font = `900 42px ${FONT}`;
+  ctx.fillText(state.banner.title, VIEW.width / 2, cardY + 88);
+  ctx.font = `600 20px ${FONT}`;
   ctx.fillStyle = 'rgba(220,240,255,0.92)';
   state.banner.lines.forEach((line, i) => {
-    ctx.fillText(line, VIEW.width / 2, cardY + 112 + i * 32);
+    ctx.fillText(line, VIEW.width / 2, cardY + 122 + i * 30);
   });
 
   // End-by-end score table.
-  const tableY = cardY + 112 + state.banner.lines.length * 32 + 6;
+  const tableY = cardY + 122 + state.banner.lines.length * 30 + 4;
   ctx.font = `800 17px ${FONT}`;
   const colW = 92;
   const startX = VIEW.width / 2 - (colW * (ENDS_IN_MATCH + 1)) / 2;
@@ -577,20 +775,59 @@ function drawBanner(ctx, state) {
   ctx.restore();
 }
 
-function drawMenu(ctx, state) {
+function drawMenu(ctx, state, time = 0) {
   ctx.save();
-  ctx.fillStyle = 'rgba(6,20,34,0.46)';
+  // Studio open: darkened arena, sweeping light bars, matchup card.
+  ctx.fillStyle = 'rgba(4,14,26,0.66)';
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+  for (let i = 0; i < 3; i++) {
+    const sweep = ((time * 0.05 + i * 430) % (VIEW.width + 500)) - 250;
+    const grad = ctx.createLinearGradient(sweep, 0, sweep + 220, 0);
+    grad.addColorStop(0, 'rgba(96,165,250,0)');
+    grad.addColorStop(0.5, 'rgba(96,165,250,0.13)');
+    grad.addColorStop(1, 'rgba(96,165,250,0)');
+    ctx.fillStyle = grad;
+    ctx.save();
+    ctx.transform(1, 0, -0.35, 1, 0, 0);
+    ctx.fillRect(sweep, 0, 220, VIEW.height);
+    ctx.restore();
+  }
   ctx.textAlign = 'center';
-  ctx.shadowColor = 'rgba(0,0,0,0.5)';
+  ctx.fillStyle = '#f4c542';
+  ctx.font = `900 21px ${FONT}`;
+  ctx.fillText('A U R O R A   S P O R T S   ·   极 光 体 育 台', VIEW.width / 2, 168);
+  ctx.shadowColor = 'rgba(0,0,0,0.55)';
   ctx.shadowBlur = 18;
   ctx.fillStyle = '#ffffff';
-  ctx.font = `900 80px ${FONT}`;
+  ctx.font = `900 76px ${FONT}`;
   ctx.fillText('AURORA SHEET', VIEW.width / 2, 238);
-  ctx.font = `700 25px ${FONT}`;
-  ctx.fillStyle = '#c9ecff';
-  ctx.fillText('Four ends against the Crimson skip — draw, guard, take out, sweep it home.', VIEW.width / 2, 282);
   ctx.shadowBlur = 0;
+
+  // Matchup card: AZURE (you) versus CRIMSON (the skip).
+  const cardY = 258;
+  ctx.fillStyle = 'rgba(5,18,32,0.92)';
+  roundedRect(ctx, VIEW.width / 2 - 330, cardY, 660, 58, 12);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(244,197,66,0.7)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = TEAMS[0].colour;
+  ctx.fillRect(VIEW.width / 2 - 330, cardY, 10, 58);
+  ctx.fillStyle = TEAMS[1].colour;
+  ctx.fillRect(VIEW.width / 2 + 320, cardY, 10, 58);
+  ctx.font = `900 30px ${FONT}`;
+  ctx.fillStyle = TEAMS[0].light;
+  ctx.textAlign = 'right';
+  ctx.fillText('AZURE 蓝队', VIEW.width / 2 - 52, cardY + 40);
+  ctx.fillStyle = '#f4c542';
+  ctx.textAlign = 'center';
+  ctx.font = `900 24px ${FONT}`;
+  ctx.fillText('VS', VIEW.width / 2, cardY + 39);
+  ctx.fillStyle = TEAMS[1].light;
+  ctx.textAlign = 'left';
+  ctx.font = `900 30px ${FONT}`;
+  ctx.fillText('CRIMSON 红队', VIEW.width / 2 + 52, cardY + 40);
+  ctx.textAlign = 'center';
 
   // Difficulty picker.
   DIFFICULTIES.forEach((level, i) => {
@@ -650,7 +887,7 @@ function drawOverlay(ctx, state) {
   ctx.fillStyle = 'rgba(6,20,34,0.62)';
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   ctx.fillStyle = 'rgba(8,26,42,0.97)';
-  roundedRect(ctx, 340, 150, 600, state.showHelp ? 420 : 220, 20);
+  roundedRect(ctx, 340, state.showHelp ? 128 : 150, 600, state.showHelp ? 464 : 220, 20);
   ctx.fill();
   ctx.strokeStyle = 'rgba(147,197,253,0.55)';
   ctx.lineWidth = 2;
@@ -659,7 +896,7 @@ function drawOverlay(ctx, state) {
   ctx.fillStyle = '#ffffff';
   if (state.showHelp) {
     ctx.font = `900 36px ${FONT}`;
-    ctx.fillText('HOW TO PLAY', VIEW.width / 2, 208);
+    ctx.fillText('HOW TO PLAY', VIEW.width / 2, 186);
     ctx.font = `600 19px ${FONT}`;
     ctx.fillStyle = 'rgba(220,240,255,0.92)';
     const lines = [
@@ -671,11 +908,12 @@ function drawOverlay(ctx, state) {
       'Weight — hold SPACE or mouse, release to deliver',
       'Sweep — wiggle the mouse or hold S while it travels',
       'F fast-forward · P pause · R restart · M sound',
+      'V spoken commentary · B crowd ambience',
       '',
       'A stone that stops short of the far hog line, or',
       'slides past the back line, is removed from play.',
     ];
-    lines.forEach((line, i) => ctx.fillText(line, VIEW.width / 2, 252 + i * 30));
+    lines.forEach((line, i) => ctx.fillText(line, VIEW.width / 2, 230 + i * 30));
   } else {
     ctx.font = `900 44px ${FONT}`;
     ctx.fillText('PAUSED', VIEW.width / 2, 248);
@@ -688,9 +926,20 @@ function drawOverlay(ctx, state) {
 
 export function drawScene(ctx, state, time) {
   ctx.clearRect(0, 0, VIEW.width, VIEW.height);
+  ctx.fillStyle = '#0a1c2c';
+  ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   ctx.save();
   if (state.shake > 0.2) {
     ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+  }
+  // Director's camera: eases toward the house while a stone travels and
+  // settles back to the wide shot for aiming. Purely presentational —
+  // input and physics always work in logical sheet coordinates.
+  const cam = state.camera || { x: 640, y: 353, zoom: 1 };
+  if (Math.abs(cam.zoom - 1) > 0.001) {
+    ctx.translate(640, 353);
+    ctx.scale(cam.zoom, cam.zoom);
+    ctx.translate(-cam.x, -cam.y);
   }
   drawSheet(ctx, time);
   drawTrails(ctx, state);
@@ -722,10 +971,14 @@ export function drawScene(ctx, state, time) {
   }
   ctx.restore();
 
-  drawScoreboard(ctx, state);
+  // Broadcast furniture always sits in screen space, above the picture.
+  drawScoreboard(ctx, state, time);
   drawIcons(ctx, state);
+  drawTicker(ctx, state, time);
   drawControlPanel(ctx, state);
-  if (state.phase === 'menu') drawMenu(ctx, state);
+  if (state.phase !== 'menu') drawLowerThird(ctx, state);
+  drawReplay(ctx, state);
+  if (state.phase === 'menu') drawMenu(ctx, state, time);
   drawBanner(ctx, state);
   drawOverlay(ctx, state);
 }
