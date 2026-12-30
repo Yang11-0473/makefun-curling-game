@@ -1,0 +1,87 @@
+// Aurora Sheet: shared dimensions, teams and tuning for the whole game.
+// The sheet is drawn left-to-right: delivery hack on the left, house on the right.
+
+export const VIEW = { width: 1280, height: 720 };
+
+export const SHEET = {
+  left: 56,
+  right: 1224,
+  top: 132,
+  bottom: 574,
+  centreY: 353,
+  hackX: 148,
+  hogNearX: 318,
+  hogFarX: 842,
+  teeX: 1032,
+  backX: 1158,
+};
+
+export const HOUSE = {
+  x: SHEET.teeX,
+  y: SHEET.centreY,
+  rings: [112, 76, 40, 15],
+};
+
+export const STONE_RADIUS = 17;
+export const ENDS_IN_MATCH = 4;
+export const STONES_PER_TEAM = 8;
+
+export const TEAMS = [
+  {
+    id: 0,
+    name: 'AZURE',
+    short: 'AZU',
+    colour: '#1677d2',
+    dark: '#0b4f8f',
+    light: '#8fd0ff',
+    human: true,
+  },
+  {
+    id: 1,
+    name: 'CRIMSON',
+    short: 'CRI',
+    colour: '#d63a4e',
+    dark: '#8f1d2f',
+    light: '#ffb3bd',
+    human: false,
+  },
+];
+
+// Shot presets only mark a suggested weight band on the power meter;
+// the player is always free to throw any weight.
+export const SHOT_PRESETS = [
+  { key: '1', name: 'GUARD', power: 0.30, note: 'sit in front of the house' },
+  { key: '2', name: 'DRAW', power: 0.37, note: 'slide to the button' },
+  { key: '3', name: 'TAKEOUT', power: 0.80, note: 'remove a rival stone' },
+];
+
+export const PHYSICS = {
+  // Pixels per second squared of plain ice friction.
+  friction: 54,
+  // Sweeping multiplies friction by this while the brushes are working.
+  sweepFrictionFactor: 0.62,
+  // Lateral curl acceleration at full turn, scaled up as a stone slows.
+  curl: 3.4,
+  sweepCurlFactor: 0.45,
+  restitution: 0.93,
+  stopSpeed: 4.5,
+  minThrowSpeed: 170,
+  maxThrowSpeed: 560,
+};
+
+// Difficulty tunes the Crimson skip's execution error and thinking time,
+// never the physics: every level plays on the same ice as the player.
+export const DIFFICULTIES = [
+  { id: 'rookie', name: 'ROOKIE', note: 'learn the ice', wobble: 2.1, aimTime: 0.9 },
+  { id: 'club', name: 'CLUB', note: 'a fair match', wobble: 1.0, aimTime: 1.15 },
+  { id: 'pro', name: 'PRO SKIP', note: 'ruthless lines', wobble: 0.45, aimTime: 1.35 },
+];
+
+export function powerToSpeed(power) {
+  const p = Math.max(0, Math.min(1, power));
+  return PHYSICS.minThrowSpeed + p * (PHYSICS.maxThrowSpeed - PHYSICS.minThrowSpeed);
+}
+
+export function speedToPower(speed) {
+  return (speed - PHYSICS.minThrowSpeed) / (PHYSICS.maxThrowSpeed - PHYSICS.minThrowSpeed);
+}
