@@ -1,13 +1,12 @@
 // Sound for the club sheet: a recorded audio pack supplied with the
-// game. One tune carries the whole night — the club-night theme
-// (C major, 120 BPM, C–Am–F–G): a 1.2x-tempo cut of it opens the
-// cover and crossfades at its tail into the normal-tempo 16-second
-// seamless loop that runs under the match. Replays duck that loop
-// to a murmur under a half-tempo replay stinger in the same key,
-// and the scorecard gets the half-tempo scorecard theme, so cover,
-// match, replay and card all share one tune. Around it: a victory
-// stinger, granite slide and brush loops, tiered collision
-// clacks and score chimes, shipped as Opus files in game/audio/
+// game (the recap theme at 1.2x tempo, pitch preserved, as the
+// opening ident — its last second crossfades into the same theme at
+// normal tempo, crossfaded into a seamless 13-second loop as the match theme,
+// so cover and match share one tune; replays and the scorecard
+// simply lift that loop rather than restarting it — a victory
+// stinger, granite slide and brush loops,
+// tiered collision
+// clacks and score chimes), shipped as Opus files in game/audio/
 // and decoded with Web Audio. The single-file build inlines the
 // same files as data URIs (window.__AURORA_AUDIO__). There is
 // deliberately no crowd sound at all — no murmur bed, no cheers,
@@ -26,15 +25,14 @@
 // crossfade, so two music tracks never overlap.
 
 const SAMPLES = [
-  'club-night-theme-fast', 'club-night-theme',
-  'replay-stinger', 'scorecard-theme', 'victory',
+  'club-night-theme-fast', 'club-night-theme', 'victory',
   'slide', 'sweep', 'sweep-single',
   'hit-light', 'hit-light-2', 'hit-medium', 'hit-medium-2',
   'hit-heavy', 'hit-heavy-2', 'release',
   'band-tick', 'score-win', 'score-lose',
 ];
 
-const THEME_LEVEL = { menu: 0.09, match: 0.16, banner: 0.22 };
+const THEME_LEVEL = { menu: 0.09, match: 0.16, replay: 0.24, banner: 0.22 };
 
 export class RinkAudio {
   constructor() {
@@ -215,9 +213,9 @@ export class RinkAudio {
     source.start();
     this.music = track;
     if (!loop && handoff > 0) {
-      // Start the theme loop handoff seconds before this track
-      // ends, so the two crossfade instead of butt-joining: the
-      // fast opening settles into the same theme at normal tempo.
+      // Start the theme loop handoff seconds before this track ends,
+      // so the two crossfade instead of butt-joining: the fast
+      // opening settles into the same theme at normal tempo.
       const wait = Math.max(0, this.buffers[name].duration - handoff);
       this.handoffTimer = setTimeout(() => {
         this.handoffTimer = null;
@@ -254,8 +252,8 @@ export class RinkAudio {
   applyScene(firstLoad, opts = {}) {
     if (!this.ctx) return;
     if (this.scene === 'menu') {
-      // Fast opening on first arrival (the theme at 1.2x),
-      // crossfading into the normal-tempo loop at its tail.
+      // Opening ident on first arrival (the theme at 1.2x),
+      // crossfading into the normal-tempo theme loop at its tail.
       if (firstLoad && !this.music) {
         if (!this.playMusic('club-night-theme-fast', { level: 0.5, fade: 0.4, handoff: 1.2 })) {
           this.playMusic('club-night-theme', { loop: true, level: THEME_LEVEL.menu });
@@ -266,23 +264,14 @@ export class RinkAudio {
     } else if (this.scene === 'match') {
       this.playMusic('club-night-theme', { loop: true, level: THEME_LEVEL.match, fade: 1.1 });
     } else if (this.scene === 'replay') {
-      // Half-tempo replay stinger over the theme ducked to about a
-      // fifth, never restarted; the match scene lifts it back.
-      if (this.music && this.music.name === 'club-night-theme') {
-        this.music.gain.gain.setTargetAtTime(
-          THEME_LEVEL.match * 0.22, this.ctx.currentTime, 0.1);
-      } else {
-        this.playMusic('club-night-theme',
-          { loop: true, level: THEME_LEVEL.match * 0.22, fade: 0.3 });
-      }
-      this.playSample('replay-stinger', 0.42);
+      // Replay only lifts the main theme loop; never restart it.
+      this.playMusic('club-night-theme', { loop: true, level: THEME_LEVEL.replay, fade: 0.5 });
     } else if (this.scene === 'banner' || this.scene === 'over') {
       // Player took the end (or the match): victory stinger.
-      // Otherwise the half-tempo scorecard theme, handing back to
-      // the club-night loop when it ends.
+      // Otherwise the theme loop lifts a little under the scorecard.
       if (opts.playerScored) {
         this.playMusic('victory', { level: 0.48, fade: 0.6 });
-      } else if (!this.playMusic('scorecard-theme', { level: 0.34, fade: 0.6 })) {
+      } else {
         this.playMusic('club-night-theme', { loop: true, level: THEME_LEVEL.banner, fade: 0.6 });
       }
     }
