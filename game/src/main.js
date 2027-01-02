@@ -58,6 +58,7 @@ const state = {
   showLang: true, // first screen: language, then rules/coaching
   coach: null,
   sweepButtonHeld: false,
+  chargeSource: null, // 'space' | 'touch' — who may release the throw
   aimDrag: false,
   muted: false,
   shake: 0,
@@ -150,7 +151,6 @@ function resetMatch() {
   state.hammer = Math.random() < 0.5 ? 0 : 1;
   audio.ensureStarted();
   audio.setScene('match');
-  audio.cheer(0.45, 1.6);
   startEnd();
   say('matchStart', 'tagMatchStart', {}, 5);
 }
@@ -324,33 +324,29 @@ function evaluateShot() {
     .reduce((best, s) => Math.min(best, Math.hypot(s.x - stone.x, s.y - stone.y)), Infinity);
   const frozen = !stone.out && counting && nearestRival < 46 && stats.maxHit < 40;
   const hitRoll = !stats.takeout && stats.maxHit > 60 && counting && dist <= HOUSE.rings[0];
+  // The crowd is sparing: applause only for a genuine takeout,
+  // a gasp only when a stone leaves play. Ordinary good stones
+  // get commentary, not a clatter after every delivery.
   if (stats.takeout) {
     say('takeout', 'tagTakeout', {}, 4.4, stats.team);
-    audio.cheer(0.85, 2.2);
+    audio.cheer(0.55, 1.8);
   } else if (frozen) {
     say('freeze', 'tagShotRock', {}, 4.2, stats.team);
-    audio.cheer(0.6, 1.6);
   } else if (hitRoll) {
     say('hitRoll', 'tagHit', {}, 4.2, stats.team);
-    audio.cheer(0.7, 1.9);
   } else if (!stone.out && dist <= 46) {
     say('drawGood', 'tagShotRock', {}, 4.2, stats.team);
-    audio.cheer(0.65, 1.8);
   } else if (!stone.out && stone.x > SHEET.hogFarX && stone.x < HOUSE.x - HOUSE.rings[0]) {
     // Short of the house: a guard if it covers the centre, else just short.
     const covers = Math.abs(stone.y - SHEET.centreY) < 70;
     say(covers ? 'guard' : 'drawShort', covers ? 'tagGuard' : 'tagOut', {}, 3.6, stats.team);
-    audio.cheer(0.3, 1.1);
   } else if (!stone.out && dist > 96 && dist <= HOUSE.rings[0] + 8) {
     say('drawLong', 'tagShotRock', {}, 3.6, stats.team);
-    audio.cheer(0.35, 1.2);
   } else if (stone.out) {
     const reason = stone.x - 19 > SHEET.backX ? 'missHeavy'
       : stone.x < SHEET.hogFarX ? 'missHog' : 'missWide';
     say(reason, 'tagOut', {}, 3.6, stats.team);
-    audio.gasp(0.45);
-  } else if (counting) {
-    audio.cheer(0.4, 1.2);
+    audio.gasp(0.4);
   }
   // Count changed hands on that stone: say so, unless a bigger line ran.
   const countingAfter = scoreEnd(state.stones).team;
@@ -403,7 +399,7 @@ function finishEnd() {
   const matchOverEarly = state.end >= ENDS_IN_MATCH;
   if (matchOverEarly) {
     say('matchEnd', 'tagMatchEnd', {}, 6);
-    audio.cheer(1, 3.4);
+    audio.cheer(0.85, 3.0);
   } else if (result.team >= 0) {
     const steal = result.team !== hammerBefore;
     const event = steal ? 'steal'
@@ -412,10 +408,13 @@ function finishEnd() {
     say(event, steal ? 'tagSteal' : 'tagScore',
       { team: TEAMS[result.team].name, points: result.points }, 5, result.team,
       { end: state.end });
-    audio.cheer(Math.min(1, 0.45 + result.points * 0.18), 2.4);
+    // Applause for a steal or a multi-point end; a forced single
+    // and a blank end get the score chime and music only.
+    if (steal || result.points >= 2) {
+      audio.cheer(Math.min(0.8, 0.4 + result.points * 0.14), 2.2);
+    }
   } else {
     say('blank', 'tagBlank', {}, 4.4, null, { end: state.end });
-    audio.cheer(0.25, 1.2);
   }
 
   const matchOver = state.end >= ENDS_IN_MATCH;
@@ -483,10 +482,37 @@ canvas.addEventListener('pointermove', (event) => {
   }
 });
 
+// Right-click is the cancel button on desktop, never the browser menu.
+canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+
 canvas.addEventListener('pointerdown', (event) => {
   if (event.pointerType === 'touch') state.inputMode = 'touch';
   else if (event.pointerType === 'mouse') state.inputMode = 'desktop';
   audio.ensureStarted();
+  if (event.pointerType === 'mouse' && event.button === 2) {
+    // Right-click cancels: mid-charge it drops the charge and the
+    // lock together (no accidental throw); while aiming it just
+    // unlocks the line so the mouse can line up again.
+    if (!state.paused && !state.showSettings && !state.showHelp && !state.showLang) {
+      if (state.phase === 'charging' && state.chargeSource === 'space') {
+        state.phase = 'aim';
+        state.power = 0;
+        state.chargeSource = null;
+        state.aimLocked = false;
+        state.headline = { key: 'hlThrow', vars: { team: TEAMS[0].name, n: state.thrown[0] + 1, total: STONES_PER_TEAM } };
+        state.instruction = { key: 'inAim' };
+        refreshAimPath(SHOT_PRESETS[state.preset].power);
+        refreshCoach();
+        audio.uiClick();
+      } else if (state.phase === 'aim' && state.aimLocked) {
+        state.aimLocked = false;
+        state.instruction = { key: 'inAim' };
+        audio.uiClick();
+      }
+    }
+    return;
+  }
+  if (event.pointerType === 'mouse' && event.button !== 0) return;
   const point = canvasPoint(event);
   state.mouse.down = true;
   // One corner button: Settings holds sound, voice, pause, rules,
@@ -572,43 +598,45 @@ canvas.addEventListener('pointerdown', (event) => {
     return;
   }
   if (state.phase === 'aim') {
-    for (let i = 0; i < SHOT_PRESETS.length; i++) {
-      if (inside(point, presetButtonRect(i))) {
-        state.preset = i;
-        refreshAimPath(SHOT_PRESETS[i].power);
+    // Once the line is locked it is fixed: shot call and turn are
+    // set before the lock, right-click reopens them.
+    if (!state.aimLocked) {
+      for (let i = 0; i < SHOT_PRESETS.length; i++) {
+        if (inside(point, presetButtonRect(i))) {
+          state.preset = i;
+          refreshAimPath(SHOT_PRESETS[i].power);
+          audio.uiClick();
+          return;
+        }
+      }
+    }
+    if (event.pointerType === 'touch') {
+      if (inside(point, turnButtonRect())) {
+        state.spin = state.spin < 0 ? 0.75 : -0.75;
+        refreshAimPath(SHOT_PRESETS[state.preset].power);
         audio.uiClick();
         return;
       }
-    }
-    if (inside(point, turnButtonRect())) {
-      state.spin = state.spin < 0 ? 0.75 : -0.75;
-      refreshAimPath(SHOT_PRESETS[state.preset].power);
-      audio.uiClick();
-      return;
-    }
-    if (inside(point, actionButtonRect())) {
-      startCharging();
-      return;
-    }
-    // 4399-style two-step lock on desktop: first click on the ice
-    // locks the direction, second press charges. No accidental throw
-    // while still lining up.
-    if (event.pointerType !== 'touch' && !state.aimLocked) {
-      state.aimLocked = true;
-      state.instruction = { key: 'inAimLocked' };
-      audio.uiClick();
-      return;
-    }
-    // Touch: dragging on the ice only aims — no accidental deliveries.
-    // Charging is the big button's job, so a thumb never has to guess.
-    if (event.pointerType === 'touch') {
+      if (inside(point, actionButtonRect())) {
+        startCharging('touch');
+        return;
+      }
+      // Dragging on the ice only aims — no accidental deliveries.
+      // Charging is the big button's job, so a thumb never guesses.
       state.aimDrag = true;
       const raw = Math.atan2(point.y - SHEET.centreY, Math.max(60, point.x - SHEET.hackX));
       state.aimAngle = Math.max(-0.20, Math.min(0.20, raw));
       refreshAimPath(SHOT_PRESETS[state.preset].power);
       return;
     }
-    startCharging();
+    // Desktop: left-click locks the direction, and that is all it
+    // does. SPACE alone charges, and only after the lock — mouse
+    // first, then weight, so a stray press never throws.
+    if (!state.aimLocked) {
+      state.aimLocked = true;
+      state.instruction = { key: 'inAimLocked' };
+      audio.uiClick();
+    }
   }
 });
 
@@ -616,7 +644,10 @@ window.addEventListener('pointerup', () => {
   state.mouse.down = false;
   state.aimDrag = false;
   state.sweepButtonHeld = false;
-  if (state.phase === 'charging') {
+  // Only the touch button releases on pointer-up; a SPACE charge
+  // is released by SPACE, so mouse clicks mid-charge cannot throw.
+  if (state.phase === 'charging' && state.chargeSource === 'touch') {
+    state.chargeSource = null;
     deliver(state.aimAngle, state.power, state.spin);
   }
 });
@@ -625,8 +656,9 @@ window.addEventListener('pointercancel', () => {
   state.sweepButtonHeld = false;
 });
 
-function startCharging() {
+function startCharging(source) {
   if (state.phase !== 'aim') return;
+  state.chargeSource = source;
   state.phase = 'charging';
   state.power = 0.04;
   state.chargeDirection = 1;
@@ -642,8 +674,9 @@ window.addEventListener('keydown', (event) => {
   if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) event.preventDefault();
   state.inputMode = 'desktop';
   // Left-hand cluster: A/D aim, W cycles the shot call, Shift turns
-  // the handle before delivery and sweeps while the stone runs,
-  // SPACE locks then charges, Esc is pause/settings, L language.
+  // the handle before delivery and sweeps while the stone runs.
+  // The mouse locks the line (left-click; right-click cancels) and
+  // SPACE only charges, after that lock. Esc pause/settings, L language.
   // No key repeat at all: A/D aiming is continuous in the frame
   // loop while held, and Shift must never toggle twice per press.
   if (event.repeat) return;
@@ -673,7 +706,7 @@ window.addEventListener('keydown', (event) => {
     const already = state.keys.has('ShiftLeft') || state.keys.has('ShiftRight');
     state.keys.add(event.code);
     if (!already && !state.paused && !state.showHelp && !state.showLang) {
-      if (state.phase === 'aim') {
+      if (state.phase === 'aim' && !state.aimLocked) {
         state.spin = state.spin < 0 ? 0.75 : -0.75;
         refreshAimPath(SHOT_PRESETS[state.preset].power);
         audio.uiClick();
@@ -765,30 +798,30 @@ window.addEventListener('keydown', (event) => {
   }
   if (state.phase !== 'aim' && state.phase !== 'charging') return;
 
-  if (key === 'w') {
+  if (key === 'w' && state.phase === 'aim' && !state.aimLocked) {
     // Cycle the shot call: guard -> draw -> takeout -> guard.
     state.preset = (state.preset + 1) % SHOT_PRESETS.length;
-    if (state.phase === 'aim') refreshAimPath(SHOT_PRESETS[state.preset].power);
+    refreshAimPath(SHOT_PRESETS[state.preset].power);
     audio.uiClick();
-  } else if (key === '1' || key === '2' || key === '3') {
+  } else if ((key === '1' || key === '2' || key === '3') &&
+      state.phase === 'aim' && !state.aimLocked) {
     state.preset = Number(key) - 1;
-    if (state.phase === 'aim') refreshAimPath(SHOT_PRESETS[state.preset].power);
-  } else if (key === 'arrowleft' || key === 'a') {
+    refreshAimPath(SHOT_PRESETS[state.preset].power);
+  } else if ((key === 'arrowleft' || key === 'a') &&
+      state.phase === 'aim' && !state.aimLocked) {
     state.aimAngle = Math.max(-0.20, state.aimAngle - 0.004);
-    if (state.phase === 'aim') refreshAimPath(SHOT_PRESETS[state.preset].power);
-  } else if (key === 'arrowright' || key === 'd') {
+    refreshAimPath(SHOT_PRESETS[state.preset].power);
+  } else if ((key === 'arrowright' || key === 'd') &&
+      state.phase === 'aim' && !state.aimLocked) {
     state.aimAngle = Math.min(0.20, state.aimAngle + 0.004);
-    if (state.phase === 'aim') refreshAimPath(SHOT_PRESETS[state.preset].power);
-  } else if (key === 'enter' && state.phase === 'aim' && !state.aimLocked) {
-    state.aimLocked = true;
-    state.instruction = { key: 'inAimLocked' };
-    audio.uiClick();
+    refreshAimPath(SHOT_PRESETS[state.preset].power);
   } else if (key === ' ' && state.phase === 'aim') {
-    if (!state.aimLocked) {
-      state.aimLocked = true;
-      state.instruction = { key: 'inAimLocked' };
+    // SPACE only charges, and only on a mouse-locked line.
+    if (state.aimLocked) startCharging('space');
+    else {
+      state.instruction = { key: 'inNeedLock' };
       audio.uiClick();
-    } else startCharging();
+    }
   }
 });
 
@@ -799,7 +832,8 @@ window.addEventListener('keyup', (event) => {
   if (!state.keys.has('ShiftLeft') && !state.keys.has('ShiftRight')) {
     state.shiftSweep = false;
   }
-  if (key === ' ' && state.phase === 'charging') {
+  if (key === ' ' && state.phase === 'charging' && state.chargeSource === 'space') {
+    state.chargeSource = null;
     deliver(state.aimAngle, state.power, state.spin);
   }
 });
@@ -865,7 +899,6 @@ function updateSliding(dt) {
       !state.shotStats.sweptHard) {
     state.shotStats.sweptHard = true;
     say('sweep', 'tagSweep', {}, 3.4, state.shotStats.team);
-    audio.cheer(0.35, 1.1);
   }
   // Hog-line danger: slow stone short of the far line needs the brushes.
   if (stone && state.shotStats && !state.shotStats.hogCalled &&
@@ -886,8 +919,9 @@ function updateSliding(dt) {
       audio.clack(event.strength);
       if (state.shotStats) {
         state.shotStats.maxHit = Math.max(state.shotStats.maxHit, event.strength);
-        if (event.strength > 130) {
-          audio.gasp(Math.min(1, event.strength / 320));
+        if (event.strength >= 215 && !state.shotStats.gasped) {
+          state.shotStats.gasped = true;
+          audio.gasp(Math.min(0.8, event.strength / 420));
           const nowMs = performance.now();
           if (nowMs - state.shotStats.hitCommentaryAt > 2600) {
             state.shotStats.hitCommentaryAt = nowMs;
@@ -981,12 +1015,12 @@ function frame(now) {
 
   // Held A/D (or arrows) walks the line continuously; a tap is the
   // small step in the key handler, a hold is a smooth sweep.
-  if (state.phase === 'aim' || state.phase === 'charging') {
+  if (state.phase === 'aim' && !state.aimLocked) {
     const dir = ((state.keys.has('d') || state.keys.has('arrowright')) ? 1 : 0) -
       ((state.keys.has('a') || state.keys.has('arrowleft')) ? 1 : 0);
     if (dir !== 0) {
       state.aimAngle = Math.max(-0.20, Math.min(0.20, state.aimAngle + dir * 0.13 * dt));
-      if (state.phase === 'aim') refreshAimPath(SHOT_PRESETS[state.preset].power);
+      refreshAimPath(SHOT_PRESETS[state.preset].power);
     }
   }
 

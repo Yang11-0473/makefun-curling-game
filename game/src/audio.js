@@ -1,10 +1,15 @@
 // Sound for the club sheet: a recorded audio pack supplied with the
-// game (opening ident, recap theme, a quiet club-night BGM loop, a
+// game (opening ident, recap theme, "Gold at the Finish Line" as a
+// full-length BGM crossfaded into a seamless loop, a
 // victory stinger, granite slide and brush loops, tiered collision
-// clacks, UI ticks, score chimes, crowd gasps and cheers, and a low
-// crowd murmur under match play), shipped as Opus files in
-// game/audio/ and decoded with Web Audio. The single-file build
-// inlines the same files as data URIs (window.__AURORA_AUDIO__).
+// clacks, score chimes, and crowd gasps and cheers kept for the
+// moments that earn them), shipped as Opus files in game/audio/
+// and decoded with Web Audio. The single-file build inlines the
+// same files as data URIs (window.__AURORA_AUDIO__). There is
+// deliberately no crowd murmur bed: a club sheet is quiet between
+// stones, and applause after every stone reads as noise. The UI
+// click stays the original synthesised blip — it sat better than
+// the recorded one.
 //
 // The original synthesised sounds stay as a fallback: if a file is
 // missing or the browser cannot decode Opus, each event falls back
@@ -13,22 +18,18 @@
 // Mix notes: everything runs through one master gain (faded in on
 // start, so entering the game never pops) into a gentle compressor
 // acting as a limiter, so stacked moments cannot clip. Music sits
-// on its own bus that ducks while a stone travels; the murmur is a
-// low bed under the match, quieter still in the menu, and the B
-// toggle (crowd reactions) silences it along with gasps and cheers.
-// Scene changes crossfade, so two music tracks never overlap.
+// on its own bus that ducks while a stone travels. The B toggle
+// (crowd reactions) silences gasps and cheers. Scene changes
+// crossfade, so two music tracks never overlap.
 
 const SAMPLES = [
   'opening', 'recap', 'bgm', 'victory',
   'slide', 'sweep', 'sweep-single',
   'hit-light', 'hit-medium', 'hit-heavy', 'release',
-  'ui-click', 'band-tick', 'score-win', 'score-lose',
-  'murmur', 'gasp', 'cheer',
+  'band-tick', 'score-win', 'score-lose',
+  'gasp', 'cheer',
 ];
 
-// Murmur level per scene: a low bed in the match, barely there in
-// the menu. Zero when reactions are off or sound is muted.
-const MURMUR_LEVEL = { menu: 0.018, match: 0.045, replay: 0.035, banner: 0.03, over: 0.03 };
 const BGM_LEVEL = { menu: 0.09, match: 0.16, banner: 0.08 };
 
 export class RinkAudio {
@@ -36,7 +37,7 @@ export class RinkAudio {
     this.ctx = null;
     this.master = null;
     this.muted = false;
-    this.reactionsOn = true; // murmur bed + cheers/gasps
+    this.reactionsOn = true; // cheers/gasps only; there is no crowd bed
     this.rumbleGain = null;
     this.brushGain = null;
     this.buffers = {}; // name -> AudioBuffer, once decoded
@@ -44,7 +45,6 @@ export class RinkAudio {
     this.scene = 'menu'; // menu | match | replay | banner | over
     this.sceneOpts = {};
     this.music = null; // { name, source, gain }
-    this.murmurGain = null;
     this.wasSweeping = false;
   }
 
@@ -128,7 +128,7 @@ export class RinkAudio {
   }
 
   // Swap the synth travel loops for the recorded slide/sweep loops
-  // and start the murmur bed, once those buffers exist.
+  // once those buffers exist.
   adoptSampleLoops() {
     const ctx = this.ctx;
     const startLoop = (name) => {
@@ -154,8 +154,6 @@ export class RinkAudio {
       this.rumbleGain = slide.gain;
       this.brushGain = sweep.gain;
     }
-    const murmur = startLoop('murmur');
-    if (murmur) this.murmurGain = murmur.gain;
   }
 
   // One recorded one-shot. Returns false when the sample is not
@@ -220,7 +218,7 @@ export class RinkAudio {
     try { old.source.stop(t + fade + 0.2); } catch { /* already stopped */ }
   }
 
-  // Scene drives music + murmur. Called on menu/match/replay/
+  // Scene drives the music. Called on menu/match/replay/
   // scorecard/final transitions; safe to call repeatedly.
   setScene(scene, opts = {}) {
     this.scene = scene;
@@ -230,7 +228,6 @@ export class RinkAudio {
 
   applyScene(firstLoad, opts = {}) {
     if (!this.ctx) return;
-    this.updateMurmur();
     if (this.scene === 'menu') {
       // Opening ident on first arrival, BGM under it afterwards.
       if (firstLoad && !this.music) {
@@ -252,24 +249,17 @@ export class RinkAudio {
     }
   }
 
-  updateMurmur() {
-    if (!this.ctx || !this.murmurGain) return;
-    const level = this.muted || !this.reactionsOn
-      ? 0 : (MURMUR_LEVEL[this.scene] ?? MURMUR_LEVEL.match);
-    this.murmurGain.gain.setTargetAtTime(level, this.ctx.currentTime, 0.6);
-  }
-
-  // Crowd reactions (murmur bed, cheers, gasps) on/off.
+  // Crowd reactions (cheers, gasps) on/off. No bed to duck:
+  // between events the rink is silent either way.
   toggleReactions() {
     this.reactionsOn = !this.reactionsOn;
-    this.updateMurmur();
     return this.reactionsOn;
   }
 
   // A short collective intake of breath on heavy contact.
   gasp(strength = 0.6) {
     if (!this.ctx || this.muted || !this.reactionsOn) return;
-    if (this.playSample('gasp', 0.35 + strength * 0.45)) return;
+    if (this.playSample('gasp', 0.26 + strength * 0.34)) return;
     const ctx = this.ctx;
     const t = ctx.currentTime;
     const source = ctx.createBufferSource();
@@ -293,7 +283,7 @@ export class RinkAudio {
   // Cheers and applause. Intensity 0..1, bigger for scores.
   cheer(intensity = 0.6, seconds = 1.8) {
     if (!this.ctx || this.muted || !this.reactionsOn) return;
-    if (this.playSample('cheer', 0.3 + intensity * 0.55)) return;
+    if (this.playSample('cheer', 0.2 + intensity * 0.4)) return;
     const ctx = this.ctx;
     const t = ctx.currentTime;
 
@@ -374,7 +364,8 @@ export class RinkAudio {
   }
 
   uiClick() {
-    if (!this.playSample('ui-click', 0.5)) this.blip(660, 0.05, 0.03);
+    // The original synth click, kept over the recorded one.
+    this.blip(660, 0.05, 0.03);
   }
 
   // Tick the moment the charging weight enters the called band.
@@ -455,7 +446,6 @@ export class RinkAudio {
         this.muted ? 0 : 0.9, this.ctx.currentTime, 0.06);
     }
     if (this.muted) this.setTravel(0, false);
-    this.updateMurmur();
     return this.muted;
   }
 }

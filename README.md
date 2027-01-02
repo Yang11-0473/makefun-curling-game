@@ -59,18 +59,22 @@ Press `ENTER` twice from the language screen — confirm the
 pre-selected language, then start the match — and you are on the ice
 without touching the mouse (`A`/`D` change the language and the
 opposition on those screens). The whole game sits under one hand:
-`A`/`D` aim · `W` cycles the shot call (guard → draw → takeout) ·
-`Shift` taps the turn before delivery and, held while the stone
-runs, sweeps · `SPACE` locks and throws · `Esc` pause/settings ·
-`L` language. The coaching card carries the keys while you learn,
+mouse aims, **left-click locks the direction, right-click
+cancels** · `SPACE` only charges, and only after that lock ·
+`A`/`D` fine-adjust · `W` cycles the shot call (guard → draw →
+takeout) · `Shift` taps the turn before delivery and, held while
+the stone runs, sweeps · `Esc` pause/settings · `L` language. The coaching card carries the keys while you learn,
 and `H` brings them back any time. Arrow keys, `1`/`2`/`3` and
 `ENTER` still work as quiet alternatives.
 
-Direction and weight are locked in two steps, arcade style: aim with
-`A`/`D` (hold to repeat) or click the ice, tap `Shift` to flip the
-turn, then press `SPACE` to lock the line (a 🔒 marks it), hold
+Direction and weight are two deliberate steps: aim with the mouse
+(`A`/`D` fine-adjusts, hold to repeat), set the shot call and turn,
+then **left-click to lock the line** (a 🔒 marks it; locked means
+fixed — right-click unlocks and reopens the call). Only then hold
 `SPACE` to charge and release inside the gold band on the weight
-meter to deliver. While your stone travels, hold `Shift` to sweep
+meter to deliver; SPACE on an unlocked line does nothing but
+remind you to lock first, and a right-click mid-charge cancels
+the charge and the lock together, so a stray press never throws. While your stone travels, hold `Shift` to sweep
 it farther and straighter — a Shift already held at delivery does
 not sweep, so setting the turn can never sweep by accident. The dashed preview is a live physics simulation:
 it bends with the chosen turn, marks the first predicted contact, and
@@ -104,18 +108,21 @@ never change; only the furniture around them does.
   light/heavy deliveries, hog-line danger, sweeping, contact, freezes,
   hit-and-rolls, takeouts, steals, forces and last-stone pressure. `V`
   toggles optional spoken commentary via the browser's built-in
-  voices (off by default); `B` toggles the crowd — a low murmur
-  under the match (quieter in the menu), cheers and applause for
-  points, gasps on heavy contact.
+  voices (off by default); `B` toggles crowd reactions — cheers
+  kept for takeouts, steals, multi-point ends and the final, a
+  gasp only on heavy contact or a stone leaving play. There is
+  no crowd murmur bed; between stones the rink is quiet.
 - **Sound**: a recorded pack made for the game and supplied with
-  it, encoded as Opus in `game/audio/` (about 0.6 MB): an opening
-  broadcast ident on the cover, a quiet club-night BGM loop during
-  play that ducks while a stone travels, a recap theme over
+  it, encoded as Opus in `game/audio/` (about 1.8 MB): an opening
+  broadcast ident on the cover, "Gold at the Finish Line" as the
+  match BGM — a full-length track crossfaded into a seamless loop,
+  kept low and ducking while a stone travels — a recap theme over
   replays and the scorecard, and a victory stinger when you take
   an end or the match. Granite slide and brush loops follow the
   stone (brushes pulsed at the 3.5 Hz stroke tempo), collisions
-  are tiered light/medium/heavy by impact strength, and UI clicks,
-  the gold-band tick and score chimes are all recorded. If a
+  are tiered light/medium/heavy by impact strength, and the
+  gold-band tick and score chimes are recorded. The UI click
+  stays the original synthesised blip, which sat better. If a
   browser cannot decode Opus, every event falls back to the
   original synthesised sound, so the game is never silent. Heavy hits cut to a slow-motion replay (click or
   `SPACE` to skip).
