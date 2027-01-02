@@ -124,7 +124,14 @@ never change; only the furniture around them does.
   recorded variants per tier alternating, and the gold-band tick
   (a soft marimba two-note) and score stingers are recorded.
   Effects are the refined v2 pack supplied for the game: softer,
-  lower, less mechanical than the first pass. The UI click
+  lower, less mechanical than the first pass. The crowd cheer and
+  gasp are real recordings from Freesound, both
+  [CC0](https://creativecommons.org/publicdomain/zero/1.0/):
+  the cheer is cut from kyles' hockey-arena crowd
+  (https://freesound.org/people/kyles/sounds/629884/) and the
+  gasp is RadioCounseling's "Crowd gasp"
+  (https://freesound.org/people/RadioCounseling/sounds/635110/),
+  trimmed and loudness-matched to the pack. The UI click
   stays the original synthesised blip, which sat better. If a
   browser cannot decode Opus, every event falls back to the
   original synthesised sound, so the game is never silent. Heavy hits cut to a slow-motion replay (click or
