@@ -101,8 +101,8 @@ screen) restarts the match, `H` shows the rules, `M` toggles sound,
 `L` changes language. Everything else —
 sound, spoken commentary, pause, rules, language — lives behind the
 single ⚙ Settings button in the corner, along with the house lights:
-**Night** (dark boards, the default), **Mint** (pale green wash, deep-teal
-type) or **Daylight** (white surround and panels, ink type). The ice and stones
+**Night** (dark boards, the default) or **Daylight** (white surround
+and panels, ink type). The ice and stones
 never change; only the furniture around them does.
 - **Commentary**: broadcast subtitles in your chosen language react to
   light/heavy deliveries, hog-line danger, sweeping, contact, freezes,
