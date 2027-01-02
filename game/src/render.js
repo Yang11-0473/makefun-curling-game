@@ -963,19 +963,19 @@ function drawAimGuide(ctx, state, time = 0) {
 
  if (state.aimContact) {
   ctx.strokeStyle = 'rgba(168,58,58,0.95)';
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.arc(state.aimContact.x, state.aimContact.y, 13, 0, Math.PI * 2);
+  ctx.arc(state.aimContact.x, state.aimContact.y, 17, 0, Math.PI * 2);
   ctx.stroke();
   ctx.font = `600 11.5px ${FONT}`;
   ctx.textAlign = 'center';
   const label = tr(state, 'contact');
   const labelW = ctx.measureText(label).width + 18;
   ctx.fillStyle = 'rgba(29,36,33,0.84)';
-  roundedRect(ctx, state.aimContact.x - labelW / 2, state.aimContact.y - 40, labelW, 20, 10);
+  roundedRect(ctx, state.aimContact.x - labelW / 2, state.aimContact.y - 50, labelW, 20, 10);
   ctx.fill();
   ctx.fillStyle = '#f3ead2';
-  ctx.fillText(label, state.aimContact.x, state.aimContact.y - 26);
+  ctx.fillText(label, state.aimContact.x, state.aimContact.y - 36);
  }
 
  const end = state.aimPath[state.aimPath.length - 1];
@@ -1218,8 +1218,8 @@ function drawBanner(ctx, state) {
  ctx.lineTo(startX + colW * (ENDS_IN_MATCH + 1), tableY - 18);
  ctx.moveTo(startX, tableY + 8);
  ctx.lineTo(startX + colW * (ENDS_IN_MATCH + 1), tableY + 8);
- ctx.moveTo(startX, tableY + 62);
- ctx.lineTo(startX + colW * (ENDS_IN_MATCH + 1), tableY + 62);
+ ctx.moveTo(startX, tableY + 66);
+ ctx.lineTo(startX + colW * (ENDS_IN_MATCH + 1), tableY + 66);
  ctx.stroke();
  ctx.font = `600 12px ${FONT}`;
  ctx.fillStyle = 'rgba(29,36,33,0.6)';
@@ -1278,13 +1278,16 @@ function drawMenu(ctx, state, time = 0) {
  ctx.fillStyle = 'rgba(29,36,33,0.62)';
  ctx.font = `600 12px ${FONT}`;
  ctx.fillText(tr(state, 'leagueLine'), VIEW.width / 2, 162);
+ ctx.font = `600 11px ${FONT}`;
+ ctx.fillStyle = 'rgba(29,36,33,0.72)';
+ ctx.fillText('ENGLISH · 中文 · 日本語 · 한국어 · DEUTSCH · FRANÇAIS · ESPAÑOL', VIEW.width / 2, 182);
  ctx.fillStyle = INK;
  ctx.font = `600 40px ${SERIF}`;
- ctx.fillText('Aurora Sheet', VIEW.width / 2, 204);
+ ctx.fillText('Aurora Sheet', VIEW.width / 2, 216);
  ctx.font = `italic 500 15px ${SERIF}`;
  ctx.fillStyle = 'rgba(29,36,33,0.72)';
  ctx.font = `italic 500 14px ${SERIF}`;
- ctx.fillText(tr(state, 'tagline'), VIEW.width / 2, 232);
+ ctx.fillText(tr(state, 'tagline'), VIEW.width / 2, 240);
 
  ctx.fillStyle = TEAMS[0].colour;
  ctx.fillRect(VIEW.width / 2 - 196, 254, 12, 12);
@@ -1347,8 +1350,8 @@ function drawMenu(ctx, state, time = 0) {
  ctx.lineTo(cardX + cardW - 54, 524);
  ctx.stroke();
  ctx.textAlign = 'center';
- ctx.fillStyle = 'rgba(29,36,33,0.88)';
- ctx.font = `italic 500 13px ${SERIF}`;
+ ctx.fillStyle = 'rgba(29,36,33,0.97)';
+ ctx.font = `italic 600 13.5px ${SERIF}`;
  wrapText(ctx, `${tr(state, 'loreTag')} — ${loreFor(state, 0)}`, VIEW.width / 2, 540, cardW - 96, 16, 2);
 
  const rules = rulesButtonRect();

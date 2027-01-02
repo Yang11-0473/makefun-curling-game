@@ -22,9 +22,9 @@ and set like a printed programme; the hierarchy is in the layout.
 
 ## Screenshots
 
-| Sweeping | Contact |
+| Locked aim | Contact |
 | --- | --- |
-| ![Sweeping](screenshots/1-sweep.jpg) | ![Contact](screenshots/2-contact.jpg) |
+| ![Locked aim](screenshots/1-aim.jpg) | ![Contact](screenshots/2-contact.jpg) |
 | Pick the opposition | Scorecard |
 | ![Pick the opposition](screenshots/3-mode.jpg) | ![Scorecard](screenshots/4-scorecard.jpg) |
 
