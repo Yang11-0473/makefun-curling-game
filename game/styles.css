@@ -13,12 +13,13 @@ body {
   background: var(--surround);
   color: var(--ink);
   font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  overscroll-behavior: none;
 }
 
 body {
   display: grid;
   place-items: center;
-  padding: 14px;
+  padding: 10px;
 }
 
 #stage {
@@ -36,6 +37,8 @@ canvas {
   cursor: crosshair;
   touch-action: none;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 #fallback {
@@ -43,4 +46,20 @@ canvas {
   border: 1px solid #2c3531;
   background: #1b211e;
   text-align: center;
+}
+
+/* Portrait phones: the sheet is a landscape picture. Say so plainly
+   instead of shrinking the game to a postage stamp. */
+#rotate {
+  display: none;
+  text-align: center;
+  padding: 10px 16px 2px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+@media (orientation: portrait) and (max-width: 820px) {
+  body { padding: 4px; align-content: start; }
+  #rotate { display: block; }
 }

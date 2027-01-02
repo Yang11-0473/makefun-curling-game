@@ -7,8 +7,11 @@
 Tuesday league, sheet 3. You skip Mill Road (blue handles) against
 North End (red) over four ends, eight stones a side, on ice that was
 pebbled at six and has been scratched up by an evening of league play.
-It runs offline in a desktop browser from static files — no assets, no
-network requests, everything drawn and synthesised in code.
+It runs offline in a browser from static files — no assets, no
+network requests, everything drawn and synthesised in code. The first
+screen asks for a language (English, 中文， 日本語， 한국어, Deutsch,
+Français, Español; your browser language is pre-selected, English is
+the default), and the whole interface and commentary follow it.
 
 The presentation is a club night, not a stadium show: sponsor boards
 for the bakery and the motor shop, a flat scorebar, a results ticker,
@@ -27,32 +30,35 @@ python3 -m http.server 8080 --directory game
 
 ## How to play
 
-Pick the opposition on the fixture card — **First Season**, **Club
-Night** or **Thursday Skip** — then press **Play the match**. The
-setting only changes how precisely the North End skip executes; the
-ice is the same for both teams at every level. Your first end is
-guided by on-screen prompts.
+Pick a language, then the opposition on the fixture card — **First
+Season**, **Club Night** or **Thursday Skip** — and press **Play the
+match**. **Rules & how to play** on the card explains scoring, the
+hammer, guards and the hog line in full. The setting only changes how
+precisely the North End skip executes; the ice is the same for both
+teams at every level. Your first end is coached step by step
+(aim → weight → sweep), with situational hints after that.
 
-- **Aim** with the mouse; fine-adjust with `A`/`D` or the arrow keys.
-  The dashed preview is a live physics simulation: it bends with the
-  chosen turn, marks the first predicted contact, and shows a ghost
-  stone where yours would rest at the called weight. On touch screens
-  the first drag aims, the next press-and-hold charges.
+- **Aim** by dragging on the ice (mouse or finger); fine-adjust with
+  `A`/`D` or the arrow keys. The dashed preview is a live physics
+  simulation: it bends with the chosen turn, marks the first predicted
+  contact, and shows a ghost stone where yours would rest at the called
+  weight. Dragging never throws by accident.
 - **Shot call**: `1` guard, `2` draw, `3` takeout (or click the
   buttons). The marked band on the weight meter is the called weight,
   and a soft tick sounds as the charging weight enters it.
-- **Weight**: hold `SPACE` or the mouse button to charge, release to
-  deliver.
-- **Turn**: `Q` in-turn (curls left), `E` out-turn (curls right). A
-  turning stone bends more as it slows down.
-- **Sweep**: while your stone travels, wiggle the mouse side to side
-  or hold `S`. Sweeping makes the stone run farther and straighter;
-  the gauge under the weight meter shows your sweep strength live.
+- **Weight**: hold the big **HOLD TO CHARGE** button (or `SPACE`),
+  release inside the gold band to deliver.
+- **Turn**: the TURN button, or `Q` in-turn (curls left) / `E` out-turn
+  (curls right). A turning stone bends more as it slows down.
+- **Sweep**: while your stone travels, hold the **HOLD TO SWEEP**
+  button (or `S`, or wiggle the mouse). Sweeping makes the stone run
+  farther and straighter.
 - `F` fast-forwards travelling stones, `P` pauses, `R` restarts the
-  match, `H` shows help, `M` toggles sound. The corner icons do the
-  same with the mouse.
-- **Commentary**: subtitles (English play-by-play, Chinese underneath)
-  react to deliveries, sweeping, contact, takeouts and scoring. `V`
+  match, `H` shows the rules, `M` toggles sound, `L` changes language.
+  The corner icons do the same by touch. On a phone, play in landscape.
+- **Commentary**: broadcast subtitles in your chosen language react to
+  light/heavy deliveries, hog-line danger, sweeping, contact, freezes,
+  hit-and-rolls, takeouts, steals, forces and last-stone pressure. `V`
   toggles optional spoken commentary via the browser's built-in
   voices (off by default); `B` toggles the rink ambience — murmur
   from the warm room, a hush for deliveries, applause for points, all
@@ -76,7 +82,8 @@ the best position, with a little human wobble.
   - `src/ai.js` — the North End skip's shot planning
   - `src/render.js` — scratched ice, numbered stones, sponsor boards,
     scorebar, ticker, commentary strap, paper scorecard
-  - `src/commentary.js` — bilingual commentary lines and ticker copy
+  - `src/commentary.js` — commentary corpus (29 events × 7 languages)
+  - `src/i18n.js` — interface strings in seven languages
   - `src/audio.js` — synthesised rink sound and crowd
   - `src/main.js` — match flow and input
 - `main.ts` — entry program: copies `game/` and `screenshots/` to the

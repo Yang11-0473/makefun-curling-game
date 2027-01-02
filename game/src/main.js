@@ -5,7 +5,8 @@
 import { DIFFICULTIES, ENDS_IN_MATCH, HOUSE, SHEET, SHOT_PRESETS, STONES_PER_TEAM, TEAMS, VIEW, powerToSpeed } from './config.js';
 import { anyMoving, cloneStone, makeStone, scoreEnd, stepStones, stoneSpeed, stoppingDistance } from './physics.js';
 import { chooseAiShot } from './ai.js';
-import { difficultyButtonRect, drawScene, iconButtonRect, playButtonRect, presetButtonRect } from './render.js';
+import { actionButtonRect, difficultyButtonRect, drawScene, iconButtonRect, langButtonRect, playButtonRect, presetButtonRect, rulesButtonRect, turnButtonRect } from './render.js';
+import { LANGS, detectLang } from './i18n.js';
 import { RinkAudio } from './audio.js';
 import { CommentaryBooth } from './commentary.js';
 
@@ -49,6 +50,11 @@ const state = {
   difficulty: 1,
   paused: false,
   showHelp: false,
+  lang: detectLang(),
+  showLang: true, // first screen: language, then rules/coaching
+  coach: null,
+  sweepButtonHeld: false,
+  aimDrag: false,
   muted: false,
   shake: 0,
   flashes: [],
@@ -59,8 +65,8 @@ const state = {
   brushMarks: [],
   particles: [],
   countingIds: new Set(),
-  headline: 'Tuesday league, sheet 3',
-  instruction: 'Pick the opposition, then play the match.',
+  headline: { key: 'hlMenu' },
+  instruction: { key: 'inMenu' },
   banner: null,
   aiShot: null,
   phaseTimer: 0,
@@ -82,8 +88,8 @@ const state = {
 };
 
 // Put a commentary line on the lower-third strap, tinted by team.
-function say(event, tag, vars = {}, ttl = 4.2, team = null) {
-  const line = booth.say(event, tag, vars, ttl);
+function say(event, tagKey, vars = {}, ttl = 4.2, team = null, tagVars = {}) {
+  const line = booth.say(event, tagKey, tagVars, vars, ttl, state.lang);
   if (line) {
     line.accent = team === null ? '#b08a4f' : TEAMS[team].colour;
     state.commentary = line;
@@ -104,7 +110,7 @@ function resetMatch() {
   audio.sting();
   audio.cheer(0.45, 1.6);
   startEnd();
-  say('matchStart', 'Sheet 3 · 比赛开始', {}, 5);
+  say('matchStart', 'tagMatchStart', {}, 5);
 }
 
 function startEnd() {
@@ -115,7 +121,7 @@ function startEnd() {
   state.banner = null;
   state.turnTeam = 1 - state.hammer; // hammer team throws last
   if (state.end > 1) {
-    say('endStart', `END ${state.end} · 第 ${state.end} 局`, { end: state.end }, 4);
+    say('endStart', 'tagEnd', { end: state.end }, 4, null, { end: state.end });
   }
   beginTurn();
 }
@@ -135,14 +141,16 @@ function beginTurn() {
   if (TEAMS[team].human) {
     state.phase = 'aim';
     state.aimAngle = Math.atan2(state.mouse.y - SHEET.centreY, state.mouse.x - SHEET.hackX);
-    state.headline = `${TEAMS[team].name} to throw — stone ${state.thrown[team] + 1} of ${STONES_PER_TEAM}`;
-    state.instruction = state.tutorialStep === 0
-      ? '① Mouse aims — the line bends with the turn.'
-      : 'Aim, pick a shot, hold SPACE for weight.';
+    state.headline = { key: 'hlThrow', vars: { team: TEAMS[team].name, n: state.thrown[team] + 1, total: STONES_PER_TEAM } };
+    state.instruction = { key: 'inAim' };
     refreshAimPath(SHOT_PRESETS[state.preset].power);
     if (state.thrown[team] === 0 && state.end > 1) {
-      say('playerTurn', 'Mill Road · 蓝队投壶', {}, 3.6, team);
+      say('playerTurn', 'tagThrow', {}, 3.6, team, { team: TEAMS[team].name });
     }
+    if (state.thrown[team] === STONES_PER_TEAM - 1) {
+      say('lastStone', 'tagLastStone', {}, 4.2, team);
+    }
+    refreshCoach();
   } else {
     const stonesLeft = STONES_PER_TEAM - state.thrown[team];
     const level = DIFFICULTIES[state.difficulty];
@@ -151,13 +159,46 @@ function beginTurn() {
     state.phaseTimer = level.aimTime;
     state.aimAngle = state.aiShot.angle;
     state.spin = state.aiShot.spin;
-    state.headline = `North End calls a ${state.aiShot.label}`;
-    state.instruction = 'Watch the line they take.';
+    state.headline = { key: 'hlAiCall', vars: { shot: state.aiShot.label } };
+    state.instruction = { key: 'inWatch' };
     refreshAimPath(state.aiShot.power);
     if (state.thrown[team] === 0 && state.end > 1) {
-      say('aiTurn', 'North End · 红队投壶', {}, 3.6, team);
+      say('aiTurn', 'tagThrow', {}, 3.6, team, { team: TEAMS[team].name });
     }
+    if (state.thrown[team] === STONES_PER_TEAM - 1) {
+      say('lastStone', 'tagLastStone', {}, 4.2, team);
+    }
+    refreshCoach();
   }
+}
+
+// Coach card: full step-by-step through the first end, then only the
+// situations a new player cannot read yet (last stone, lying second).
+function refreshCoach() {
+  const mine = state.phase === 'aim' || state.phase === 'charging' ||
+    (state.phase === 'sliding' && state.travellingStone && TEAMS[state.travellingStone.team].human);
+  if (state.end === 1) {
+    if (state.phase === 'charging') state.coach = { title: 'coachChargeTitle', body: 'coachChargeBody' };
+    else if (state.phase === 'sliding' && mine) state.coach = { title: 'coachSweepTitle', body: 'coachSweepBody' };
+    else if (state.phase === 'aim') state.coach = { title: 'coachAimTitle', body: 'coachAimBody' };
+    else if (state.phase === 'aiAim') state.coach = { title: 'coachWatchTitle', body: 'coachWatchBody' };
+    else state.coach = null;
+    return;
+  }
+  if (state.phase === 'aim' && state.thrown[0] === STONES_PER_TEAM - 1) {
+    state.coach = { title: 'coachLastTitle', body: 'coachLastBody' };
+    return;
+  }
+  if (state.phase === 'aim' && state.thrown[0] === 0 && state.hammer === 0 && state.end === 2) {
+    state.coach = { title: 'coachHammerTitle', body: 'coachHammerBody' };
+    return;
+  }
+  if (state.phase === 'aim') {
+    const now = scoreEnd(state.stones.filter((s) => s !== state.currentStone));
+    if (now.team === 1) { state.coach = { title: 'coachSecondTitle', body: 'coachSecondBody' }; return; }
+    if (now.team === 0 && state.end === 2) { state.coach = { title: 'coachCountingTitle', body: 'coachCountingBody' }; return; }
+  }
+  state.coach = null;
 }
 
 function refreshAimPath(power) {
@@ -204,21 +245,24 @@ function deliver(angle, power, spin) {
   state.aimPath = [];
   // Director records every shot so a big hit can be replayed in slow-mo.
   state.recording = { frames: [], timer: 0, focusId: stone.id };
+  const countingBefore = scoreEnd(state.stones.filter((s) => s !== stone)).team;
   state.shotStats = {
     team: stone.team, maxHit: 0, takeout: false, sweptHard: false,
-    preset: state.preset, hitCommentaryAt: 0,
+    preset: state.preset, hitCommentaryAt: 0, hogCalled: false,
+    countingBefore, power,
   };
   audio.ensureStarted();
   audio.release();
   audio.setCrowd(0.12); // arena holds its breath for the delivery
-  say('deliver', TEAMS[stone.team].human ? 'Mill Road · 出手' : 'North End · 出手', {}, 3.2, stone.team);
+  const called = TEAMS[stone.team].human
+    ? SHOT_PRESETS[state.preset].power : (state.aiShot ? state.aiShot.power : power);
+  const verdict = power < called - 0.055 ? 'deliverLight'
+    : power > called + 0.055 ? 'deliverHeavy' : 'deliver';
+  say(verdict, 'tagDeliver', {}, 3.4, stone.team, { team: TEAMS[stone.team].name });
   const mine = TEAMS[stone.team].human;
-  state.headline = mine ? 'Stone away' : 'North End stone travelling';
-  state.instruction = mine
-    ? (state.tutorialStep < 3
-      ? '③ Sweep: wiggle mouse / hold S — farther and straighter.'
-      : 'Wiggle mouse or hold S to sweep.')
-    : 'Their sweepers judge the weight.';
+  state.headline = { key: mine ? 'hlAway' : 'hlAiAway' };
+  state.instruction = { key: mine ? 'inSweep' : 'inAiSweep' };
+  refreshCoach();
   if (mine && state.tutorialStep < 3) state.tutorialStep = 3;
 }
 
@@ -230,20 +274,44 @@ function evaluateShot() {
   if (!stats || !stone) return false;
   const dist = Math.hypot(stone.x - HOUSE.x, stone.y - HOUSE.y);
   const counting = state.countingIds.has(stone.id);
+  const nearestRival = state.stones
+    .filter((s) => s !== stone && !s.out && s.team !== stone.team && s.delivered)
+    .reduce((best, s) => Math.min(best, Math.hypot(s.x - stone.x, s.y - stone.y)), Infinity);
+  const frozen = !stone.out && counting && nearestRival < 46 && stats.maxHit < 40;
+  const hitRoll = !stats.takeout && stats.maxHit > 60 && counting && dist <= HOUSE.rings[0];
   if (stats.takeout) {
-    say('takeout', 'Takeout · 击打', {}, 4.4, stats.team);
+    say('takeout', 'tagTakeout', {}, 4.4, stats.team);
     audio.cheer(0.85, 2.2);
+  } else if (frozen) {
+    say('freeze', 'tagShotRock', {}, 4.2, stats.team);
+    audio.cheer(0.6, 1.6);
+  } else if (hitRoll) {
+    say('hitRoll', 'tagHit', {}, 4.2, stats.team);
+    audio.cheer(0.7, 1.9);
   } else if (!stone.out && dist <= 46) {
-    say('drawGood', 'Shot rock · 最佳位置', {}, 4.2, stats.team);
+    say('drawGood', 'tagShotRock', {}, 4.2, stats.team);
     audio.cheer(0.65, 1.8);
   } else if (!stone.out && stone.x > SHEET.hogFarX && stone.x < HOUSE.x - HOUSE.rings[0]) {
-    say('guard', 'Guard · 保护壶', {}, 3.6, stats.team);
+    // Short of the house: a guard if it covers the centre, else just short.
+    const covers = Math.abs(stone.y - SHEET.centreY) < 70;
+    say(covers ? 'guard' : 'drawShort', covers ? 'tagGuard' : 'tagOut', {}, 3.6, stats.team);
     audio.cheer(0.3, 1.1);
+  } else if (!stone.out && dist > 96 && dist <= HOUSE.rings[0] + 8) {
+    say('drawLong', 'tagShotRock', {}, 3.6, stats.team);
+    audio.cheer(0.35, 1.2);
   } else if (stone.out) {
-    say('miss', 'Out of play · 出界', {}, 3.6, stats.team);
+    const reason = stone.x - 19 > SHEET.backX ? 'missHeavy'
+      : stone.x < SHEET.hogFarX ? 'missHog' : 'missWide';
+    say(reason, 'tagOut', {}, 3.6, stats.team);
     audio.gasp(0.45);
   } else if (counting) {
     audio.cheer(0.4, 1.2);
+  }
+  // Count changed hands on that stone: say so, unless a bigger line ran.
+  const countingAfter = scoreEnd(state.stones).team;
+  if (countingAfter >= 0 && stats.countingBefore >= 0 &&
+      countingAfter !== stats.countingBefore && !stats.takeout && !hitRoll) {
+    say('countChange', 'tagCount', {}, 3.8, countingAfter);
   }
   const replayWorthy = stats.maxHit >= 215 || stats.takeout;
   if (replayWorthy && state.recording && state.recording.frames.length > 8) {
@@ -253,7 +321,7 @@ function evaluateShot() {
       active: true, age: 0, duration: 2.7, frames, focusIndex,
     };
     state.phase = 'replay';
-    say('replay', 'Replay · 回放', {}, 2.6, stats.team);
+    say('replay', 'tagReplay', {}, 2.6, stats.team);
     return true;
   }
   return false;
@@ -275,6 +343,7 @@ function finishStone() {
 
 function finishEnd() {
   const result = scoreEnd(state.stones);
+  const hammerBefore = state.hammer;
   const endScore = [0, 0];
   if (result.team >= 0) {
     endScore[result.team] = result.points;
@@ -287,38 +356,44 @@ function finishEnd() {
   audio.scoreChime(result.team === 0);
   const matchOverEarly = state.end >= ENDS_IN_MATCH;
   if (matchOverEarly) {
-    say('matchEnd', 'Match over · 终场', {}, 6);
+    say('matchEnd', 'tagMatchEnd', {}, 6);
     audio.cheer(1, 3.4);
     audio.sting();
   } else if (result.team >= 0) {
-    say('score', `End ${state.end} · 本局得分`,
-      { team: TEAMS[result.team].name, points: result.points }, 5, result.team);
+    const steal = result.team !== hammerBefore;
+    const event = steal ? 'steal'
+      : result.points >= 2 ? 'scoreTwo'
+      : result.points === 1 ? 'force' : 'score';
+    say(event, steal ? 'tagSteal' : 'tagScore',
+      { team: TEAMS[result.team].name, points: result.points }, 5, result.team,
+      { end: state.end });
     audio.cheer(Math.min(1, 0.45 + result.points * 0.18), 2.4);
   } else {
-    say('blank', `End ${state.end} · 空局`, {}, 4.4);
+    say('blank', 'tagBlank', {}, 4.4, null, { end: state.end });
     audio.cheer(0.25, 1.2);
   }
 
   const matchOver = state.end >= ENDS_IN_MATCH;
   const title = result.team < 0
-    ? `End ${state.end}: blank end`
-    : `End ${state.end}: ${TEAMS[result.team].name} scores ${result.points}`;
+    ? { key: 'hlBannerBlank', vars: { end: state.end } }
+    : { key: 'hlBannerScore', vars: { end: state.end, team: TEAMS[result.team].name, points: result.points } };
   const lines = [
     `Mill Road ${state.scores[0]} — ${state.scores[1]} North End`,
-    matchOver ? matchVerdict() : `Hammer next end: ${TEAMS[state.hammer].name}. Click or press space to continue.`,
+    matchOver ? { key: matchVerdict() } : { key: 'bannerHammerNext', vars: { team: TEAMS[state.hammer].name } },
   ];
-  if (matchOver) lines.push('Click or press space for a rematch.');
+  lines.push({ key: matchOver ? 'inRematch' : 'inContinue' });
   state.banner = { title, lines, team: result.team, points: result.points };
   state.bannerAge = 0;
   state.phase = matchOver ? 'over' : 'banner';
   state.headline = title;
-  state.instruction = matchOver ? 'Click or space for a rematch.' : 'Click or space to continue.';
+  state.instruction = { key: matchOver ? 'inRematch' : 'inContinue' };
+  state.coach = null;
 }
 
 function matchVerdict() {
-  if (state.scores[0] > state.scores[1]) return 'Mill Road takes it. Two points in the league table.';
-  if (state.scores[1] > state.scores[0]) return 'North End takes it. They were steadier on draw weight.';
-  return 'Tied. The league splits the points.';
+  if (state.scores[0] > state.scores[1]) return 'verdictWin';
+  if (state.scores[1] > state.scores[0]) return 'verdictLose';
+  return 'verdictTie';
 }
 
 function updateCounting() {
@@ -364,19 +439,31 @@ canvas.addEventListener('pointerdown', (event) => {
   audio.ensureStarted();
   const point = canvasPoint(event);
   state.mouse.down = true;
-  // Corner icons work in every phase: sound, pause, help.
-  for (const [index, action] of ['sound', 'voice', 'pause', 'help'].entries()) {
+  // Corner icons work in every phase: sound, voice, pause, rules, language.
+  for (const [index, action] of ['sound', 'voice', 'pause', 'help', 'lang'].entries()) {
     if (inside(point, iconButtonRect(index))) {
       if (action === 'sound') state.muted = audio.toggleMute();
       if (action === 'voice') {
         state.voiceOn = booth.setVoice(!state.voiceOn);
-        state.instruction = state.voiceOn ? 'Spoken commentary on (V).' : 'Spoken commentary off.';
+        state.instruction = { key: state.voiceOn ? 'voiceOn' : 'voiceOff' };
       }
       if (action === 'pause' && state.phase !== 'menu') state.paused = !state.paused;
       if (action === 'help') state.showHelp = !state.showHelp;
+      if (action === 'lang') state.showLang = !state.showLang;
       audio.uiClick();
       return;
     }
+  }
+  if (state.showLang) {
+    for (let i = 0; i < LANGS.length; i++) {
+      if (inside(point, langButtonRect(i))) {
+        state.lang = LANGS[i].code;
+        state.showLang = false;
+        audio.uiClick();
+        return;
+      }
+    }
+    return;
   }
   if (state.showHelp) { state.showHelp = false; return; }
   if (state.paused) return;
@@ -394,6 +481,11 @@ canvas.addEventListener('pointerdown', (event) => {
         return;
       }
     }
+    if (inside(point, rulesButtonRect())) {
+      state.showHelp = true;
+      audio.uiClick();
+      return;
+    }
     if (inside(point, playButtonRect())) {
       audio.uiClick();
       resetMatch();
@@ -409,19 +501,36 @@ canvas.addEventListener('pointerdown', (event) => {
     resetMatch();
     return;
   }
+  if (state.phase === 'sliding' && inside(point, actionButtonRect())) {
+    state.sweepButtonHeld = true;
+    return;
+  }
   if (state.phase === 'aim') {
     for (let i = 0; i < SHOT_PRESETS.length; i++) {
       if (inside(point, presetButtonRect(i))) {
         state.preset = i;
         refreshAimPath(SHOT_PRESETS[i].power);
+        audio.uiClick();
         return;
       }
     }
-    // Touch: the first drag only aims (there is no hover to aim with),
-    // the next press-and-hold charges the weight.
-    if (event.pointerType === 'touch' && !state.touchAimSet) {
-      state.touchAimSet = true;
-      state.instruction = 'Line set. Press and hold to charge, release to deliver.';
+    if (inside(point, turnButtonRect())) {
+      state.spin = state.spin < 0 ? 0.75 : -0.75;
+      refreshAimPath(SHOT_PRESETS[state.preset].power);
+      audio.uiClick();
+      return;
+    }
+    if (inside(point, actionButtonRect())) {
+      startCharging();
+      return;
+    }
+    // Touch: dragging on the ice only aims — no accidental deliveries.
+    // Charging is the big button's job, so a thumb never has to guess.
+    if (event.pointerType === 'touch') {
+      state.aimDrag = true;
+      const raw = Math.atan2(point.y - SHEET.centreY, Math.max(60, point.x - SHEET.hackX));
+      state.aimAngle = Math.max(-0.20, Math.min(0.20, raw));
+      refreshAimPath(SHOT_PRESETS[state.preset].power);
       return;
     }
     startCharging();
@@ -430,9 +539,15 @@ canvas.addEventListener('pointerdown', (event) => {
 
 window.addEventListener('pointerup', () => {
   state.mouse.down = false;
+  state.aimDrag = false;
+  state.sweepButtonHeld = false;
   if (state.phase === 'charging') {
     deliver(state.aimAngle, state.power, state.spin);
   }
+});
+window.addEventListener('pointercancel', () => {
+  state.aimDrag = false;
+  state.sweepButtonHeld = false;
 });
 
 function startCharging() {
@@ -441,10 +556,9 @@ function startCharging() {
   state.power = 0.04;
   state.chargeDirection = 1;
   state.inBand = false;
-  state.headline = 'Weight charging — release to deliver';
-  state.instruction = state.tutorialStep === 0
-    ? '② Release inside the marked band for the called weight.'
-    : 'Release in the marked band.';
+  state.headline = { key: 'hlCharge' };
+  state.instruction = { key: 'inCharge' };
+  refreshCoach();
   if (state.tutorialStep === 0) state.tutorialStep = 1;
 }
 
@@ -457,19 +571,17 @@ window.addEventListener('keydown', (event) => {
 
   if (key === 'm') {
     state.muted = audio.toggleMute();
-    state.instruction = state.muted ? 'Sound off. Press M to unmute.' : 'Sound on.';
+    state.instruction = { key: state.muted ? 'soundOff' : 'soundOn' };
     return;
   }
   if (key === 'v') {
     state.voiceOn = booth.setVoice(!state.voiceOn);
-    state.instruction = state.voiceOn
-      ? 'Spoken commentary on. Subtitles stay either way.'
-      : 'Spoken commentary off.';
+    state.instruction = { key: state.voiceOn ? 'voiceOn' : 'voiceOff' };
     return;
   }
   if (key === 'b') {
     state.ambienceOn = audio.toggleAmbience();
-    state.instruction = state.ambienceOn ? 'Crowd ambience on (B).' : 'Crowd ambience off.';
+    state.instruction = { key: state.ambienceOn ? 'ambOn' : 'ambOff' };
     return;
   }
   if (state.phase === 'replay' && (key === ' ' || key === 'enter')) {
@@ -477,6 +589,11 @@ window.addEventListener('keydown', (event) => {
     finishStone();
     return;
   }
+  if (key === 'l') {
+    state.showLang = !state.showLang;
+    return;
+  }
+  if (state.showLang) { state.showLang = false; return; }
   if (key === 'h' || key === '?') {
     state.showHelp = !state.showHelp;
     return;
@@ -493,7 +610,7 @@ window.addEventListener('keydown', (event) => {
   if (state.paused) return;
   if (key === 'f') {
     state.fastForward = !state.fastForward;
-    state.instruction = state.fastForward ? 'Fast-forward on (F).' : 'Fast-forward off.';
+    state.instruction = { key: state.fastForward ? 'ffOn' : 'ffOff' };
     return;
   }
   if (state.phase === 'menu' && (key === ' ' || key === 'enter')) {
@@ -559,10 +676,10 @@ function updateSliding(dt) {
   const mine = stone && TEAMS[stone.team].human;
   state.mouse.wiggle = Math.max(0, state.mouse.wiggle - dt * 1.7);
   if (mine) {
-    state.sweeping = state.keys.has('s') || state.mouse.wiggle > 0.22;
+    state.sweeping = state.keys.has('s') || state.sweepButtonHeld || state.mouse.wiggle > 0.22;
     // Sweep strength follows how hard the mouse works; holding S is steady.
     const target = state.sweeping
-      ? Math.max(state.keys.has('s') ? 0.72 : 0, Math.min(1, state.mouse.wiggle))
+      ? Math.max(state.keys.has('s') || state.sweepButtonHeld ? 0.9 : 0, Math.min(1, state.mouse.wiggle))
       : 0;
     state.sweepIntensity += (target - state.sweepIntensity) * Math.min(1, dt * 9);
   } else if (stone) {
@@ -594,8 +711,15 @@ function updateSliding(dt) {
   if (state.shotStats && state.sweeping && state.sweepIntensity > 0.82 &&
       !state.shotStats.sweptHard) {
     state.shotStats.sweptHard = true;
-    say('sweep', 'Sweeping · 扫冰', {}, 3.4, state.shotStats.team);
+    say('sweep', 'tagSweep', {}, 3.4, state.shotStats.team);
     audio.cheer(0.35, 1.1);
+  }
+  // Hog-line danger: slow stone short of the far line needs the brushes.
+  if (stone && state.shotStats && !state.shotStats.hogCalled &&
+      stone.x > SHEET.hogFarX - 260 && stone.x < SHEET.hogFarX &&
+      stoneSpeed(stone) < 120 && !stone.touchedAnother) {
+    state.shotStats.hogCalled = true;
+    say('hogLine', 'tagSweep', {}, 3.2, state.shotStats.team);
   }
 
   for (const event of events) {
@@ -614,7 +738,7 @@ function updateSliding(dt) {
           const nowMs = performance.now();
           if (nowMs - state.shotStats.hitCommentaryAt > 2600) {
             state.shotStats.hitCommentaryAt = nowMs;
-            say('hit', 'Contact · 撞击', {}, 3.2, state.shotStats.team);
+            say('hit', 'tagHit', {}, 3.2, state.shotStats.team);
           }
         }
       }
@@ -674,7 +798,7 @@ function frame(now) {
   const dt = Math.min(0.033, (now - lastTime) / 1000);
   lastTime = now;
 
-  if (state.paused || state.showHelp) {
+  if (state.paused || state.showHelp || state.showLang) {
     drawScene(ctx, state, now);
     requestAnimationFrame(frame);
     return;
