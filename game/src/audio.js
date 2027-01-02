@@ -1,15 +1,16 @@
 // Sound for the club sheet: a recorded audio pack supplied with the
-// game (a 12-second opening cut from "Gold at the Finish Line", the
-// recap theme crossfaded into a seamless loop as the match BGM —
-// replays and the scorecard simply lift that same loop rather than
-// restarting it — a victory stinger, granite slide and brush loops,
+// game (the recap theme at 1.2x tempo, pitch preserved, as the
+// opening ident — its last second crossfades into the same theme at
+// normal tempo, crossfaded into a seamless loop as the match BGM,
+// so cover and match share one tune; replays and the scorecard
+// simply lift that loop rather than restarting it — a victory
+// stinger, granite slide and brush loops,
 // tiered collision
-// clacks, score chimes, and crowd gasps and cheers kept for the
-// moments that earn them), shipped as Opus files in game/audio/
+// clacks and score chimes), shipped as Opus files in game/audio/
 // and decoded with Web Audio. The single-file build inlines the
 // same files as data URIs (window.__AURORA_AUDIO__). There is
-// deliberately no crowd murmur bed: a club sheet is quiet between
-// stones, and applause after every stone reads as noise. The UI
+// deliberately no crowd sound at all — no murmur bed, no cheers,
+// no gasps: a club sheet is quiet between stones. The UI
 // click stays the original synthesised blip — it sat better than
 // the recorded one.
 //
@@ -20,8 +21,7 @@
 // Mix notes: everything runs through one master gain (faded in on
 // start, so entering the game never pops) into a gentle compressor
 // acting as a limiter, so stacked moments cannot clip. Music sits
-// on its own bus that ducks while a stone travels. The B toggle
-// (crowd reactions) silences gasps and cheers. Scene changes
+// on its own bus that ducks while a stone travels. Scene changes
 // crossfade, so two music tracks never overlap.
 
 const SAMPLES = [
@@ -30,7 +30,6 @@ const SAMPLES = [
   'hit-light', 'hit-light-2', 'hit-medium', 'hit-medium-2',
   'hit-heavy', 'hit-heavy-2', 'release',
   'band-tick', 'score-win', 'score-lose',
-  'gasp', 'cheer',
 ];
 
 const BGM_LEVEL = { menu: 0.09, match: 0.16, replay: 0.24, banner: 0.22 };
@@ -40,7 +39,6 @@ export class RinkAudio {
     this.ctx = null;
     this.master = null;
     this.muted = false;
-    this.reactionsOn = true; // cheers/gasps only; there is no crowd bed
     this.rumbleGain = null;
     this.brushGain = null;
     this.buffers = {}; // name -> AudioBuffer, once decoded
@@ -48,6 +46,7 @@ export class RinkAudio {
     this.scene = 'menu'; // menu | match | replay | banner | over
     this.sceneOpts = {};
     this.music = null; // { name, source, gain }
+    this.handoffTimer = null; // opening -> BGM crossfade, if armed
     this.wasSweeping = false;
   }
 
@@ -177,8 +176,13 @@ export class RinkAudio {
   // Crossfade to a music track; the previous one fades out and
   // stops, so tracks never stack. One-shots hand back to the BGM
   // loop at scene level when they finish (except after the match).
-  playMusic(name, { loop = false, level = 0.4, fade = 0.9 } = {}) {
+  playMusic(name, { loop = false, level = 0.4, fade = 0.9, handoff = 0 } = {}) {
     if (!this.ctx || !this.buffers[name]) return false;
+    // Any new music decision supersedes a pending opening handoff.
+    if (this.handoffTimer) {
+      clearTimeout(this.handoffTimer);
+      this.handoffTimer = null;
+    }
     if (this.music && this.music.name === name && loop) {
       this.music.gain.gain.setTargetAtTime(level, this.ctx.currentTime, fade / 3);
       return true;
@@ -208,10 +212,26 @@ export class RinkAudio {
     };
     source.start();
     this.music = track;
+    if (!loop && handoff > 0) {
+      // Start the BGM loop handoff seconds before this track ends,
+      // so the two crossfade instead of butt-joining: the fast
+      // opening settles into the same theme at normal tempo.
+      const wait = Math.max(0, this.buffers[name].duration - handoff);
+      this.handoffTimer = setTimeout(() => {
+        this.handoffTimer = null;
+        if (this.music !== track || this.scene === 'over') return;
+        const bgm = BGM_LEVEL[this.scene] ?? BGM_LEVEL.match;
+        this.playMusic('bgm', { loop: true, level: bgm, fade: handoff });
+      }, wait * 1000);
+    }
     return true;
   }
 
   stopMusic(fade = 0.8) {
+    if (this.handoffTimer) {
+      clearTimeout(this.handoffTimer);
+      this.handoffTimer = null;
+    }
     if (!this.ctx || !this.music) return;
     const t = this.ctx.currentTime;
     const old = this.music;
@@ -232,9 +252,10 @@ export class RinkAudio {
   applyScene(firstLoad, opts = {}) {
     if (!this.ctx) return;
     if (this.scene === 'menu') {
-      // Opening ident on first arrival, BGM under it afterwards.
+      // Opening ident on first arrival (the BGM theme at 1.2x),
+      // crossfading into the normal-tempo BGM loop at its tail.
       if (firstLoad && !this.music) {
-        if (!this.playMusic('opening', { level: 0.5, fade: 0.4 })) {
+        if (!this.playMusic('opening', { level: 0.5, fade: 0.4, handoff: 1.2 })) {
           this.playMusic('bgm', { loop: true, level: BGM_LEVEL.menu });
         }
       } else if (!this.music || this.music.name === 'bgm') {
@@ -253,84 +274,6 @@ export class RinkAudio {
       } else {
         this.playMusic('bgm', { loop: true, level: BGM_LEVEL.banner, fade: 0.6 });
       }
-    }
-  }
-
-  // Crowd reactions (cheers, gasps) on/off. No bed to duck:
-  // between events the rink is silent either way.
-  toggleReactions() {
-    this.reactionsOn = !this.reactionsOn;
-    return this.reactionsOn;
-  }
-
-  // A short collective intake of breath on heavy contact.
-  gasp(strength = 0.6) {
-    if (!this.ctx || this.muted || !this.reactionsOn) return;
-    if (this.playSample('gasp', 0.26 + strength * 0.34)) return;
-    const ctx = this.ctx;
-    const t = ctx.currentTime;
-    const source = ctx.createBufferSource();
-    source.buffer = this.pinkBuffer;
-    source.playbackRate.value = 0.9;
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.Q.value = 0.9;
-    filter.frequency.setValueAtTime(650, t);
-    filter.frequency.exponentialRampToValueAtTime(1300, t + 0.16);
-    filter.frequency.exponentialRampToValueAtTime(750, t + 0.42);
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(0.02 + strength * 0.04, t + 0.13);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
-    source.connect(filter).connect(gain).connect(this.master);
-    source.start(t, Math.random() * 3);
-    source.stop(t + 0.55);
-  }
-
-  // Cheers and applause. Intensity 0..1, bigger for scores.
-  cheer(intensity = 0.6, seconds = 1.8) {
-    if (!this.ctx || this.muted || !this.reactionsOn) return;
-    if (this.playSample('cheer', 0.2 + intensity * 0.4)) return;
-    const ctx = this.ctx;
-    const t = ctx.currentTime;
-
-    const roar = ctx.createBufferSource();
-    roar.buffer = this.pinkBuffer;
-    roar.loop = true;
-    roar.playbackRate.value = 0.85;
-    const roarFilter = ctx.createBiquadFilter();
-    roarFilter.type = 'bandpass';
-    roarFilter.Q.value = 0.45;
-    roarFilter.frequency.setValueAtTime(520, t);
-    roarFilter.frequency.exponentialRampToValueAtTime(840, t + seconds * 0.3);
-    roarFilter.frequency.exponentialRampToValueAtTime(500, t + seconds);
-    const roarGain = ctx.createGain();
-    const peak = 0.025 + intensity * 0.085;
-    roarGain.gain.setValueAtTime(0.0001, t);
-    roarGain.gain.exponentialRampToValueAtTime(peak, t + 0.25);
-    roarGain.gain.setTargetAtTime(peak * 0.55, t + 0.32, seconds * 0.28);
-    roarGain.gain.exponentialRampToValueAtTime(0.001, t + seconds + 0.35);
-    roar.connect(roarFilter).connect(roarGain).connect(this.master);
-    roar.start(t, Math.random() * 3);
-    roar.stop(t + seconds + 0.45);
-
-    const claps = Math.round(16 + intensity * 44);
-    for (let i = 0; i < claps; i++) {
-      const at = t + 0.05 + Math.pow(Math.random(), 1.4) * seconds * 0.92;
-      const clap = ctx.createBufferSource();
-      clap.buffer = this.noiseBuffer;
-      const bp = ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.value = 1300 + Math.random() * 1400;
-      bp.Q.value = 1.8;
-      const g = ctx.createGain();
-      const level = (0.006 + Math.random() * 0.016) * (0.5 + intensity);
-      g.gain.setValueAtTime(0.0001, at);
-      g.gain.exponentialRampToValueAtTime(level, at + 0.005);
-      g.gain.exponentialRampToValueAtTime(0.001, at + 0.055);
-      clap.connect(bp).connect(g).connect(this.master);
-      clap.start(at, Math.random());
-      clap.stop(at + 0.07);
     }
   }
 

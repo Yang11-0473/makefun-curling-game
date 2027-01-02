@@ -108,14 +108,14 @@ never change; only the furniture around them does.
   light/heavy deliveries, hog-line danger, sweeping, contact, freezes,
   hit-and-rolls, takeouts, steals, forces and last-stone pressure. `V`
   toggles optional spoken commentary via the browser's built-in
-  voices (off by default); `B` toggles crowd reactions — cheers
-  kept for takeouts, steals, multi-point ends and the final, a
-  gasp only on heavy contact or a stone leaving play. There is
-  no crowd murmur bed; between stones the rink is quiet.
+  voices (off by default). There is no crowd sound at all — no
+  murmur bed, no cheers, no gasps; between stones the rink is
+  quiet.
 - **Sound**: a recorded pack made for the game and supplied with
-  it, encoded as Opus in `game/audio/` (about 0.44 MB): a
-  12-second opening cut from "Gold at the Finish Line" on the
-  cover, the recap theme crossfaded into a seamless loop as the
+  it, encoded as Opus in `game/audio/` (about 0.39 MB): the
+  recap theme at 1.2x tempo (pitch preserved) as the opening
+  ident on the cover, its tail crossfading into the same theme
+  at normal tempo, crossfaded into a seamless loop as the
   match BGM — kept low and ducking while a stone travels, lifted
   a little over replays and the scorecard rather than restarted —
   and a victory stinger when you take an end or the match. Granite slide and brush loops follow the
@@ -124,14 +124,7 @@ never change; only the furniture around them does.
   recorded variants per tier alternating, and the gold-band tick
   (a soft marimba two-note) and score stingers are recorded.
   Effects are the refined v2 pack supplied for the game: softer,
-  lower, less mechanical than the first pass. The crowd cheer and
-  gasp are real recordings from Freesound, both
-  [CC0](https://creativecommons.org/publicdomain/zero/1.0/):
-  the cheer is cut from kyles' hockey-arena crowd
-  (https://freesound.org/people/kyles/sounds/629884/) and the
-  gasp is RadioCounseling's "Crowd gasp"
-  (https://freesound.org/people/RadioCounseling/sounds/635110/),
-  trimmed and loudness-matched to the pack. The UI click
+  lower, less mechanical than the first pass. The UI click
   stays the original synthesised blip, which sat better. If a
   browser cannot decode Opus, every event falls back to the
   original synthesised sound, so the game is never silent. Heavy hits cut to a slow-motion replay (click or

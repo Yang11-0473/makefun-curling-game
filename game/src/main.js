@@ -79,7 +79,6 @@ const state = {
   // Broadcast package state: commentary strap, director camera, replay.
   commentary: null,
   voiceOn: false,
-  reactionsOn: true,
   difficultyName: 'CLUB NIGHT',
   camera: { x: 640, y: 350, zoom: 1 },
   // Broadcast bars: 1 = expanded (cover / scorecard), 0 = slim strips
@@ -311,7 +310,7 @@ function deliver(angle, power, spin) {
   if (mine && state.tutorialStep < 3) state.tutorialStep = 3;
 }
 
-// After a stone rests: commentary verdict, crowd reaction, and a replay
+// After a stone rests: commentary verdict, and a replay
 // cut if the shot was heavy enough to deserve one.
 function evaluateShot() {
   const stats = state.shotStats;
@@ -324,12 +323,8 @@ function evaluateShot() {
     .reduce((best, s) => Math.min(best, Math.hypot(s.x - stone.x, s.y - stone.y)), Infinity);
   const frozen = !stone.out && counting && nearestRival < 46 && stats.maxHit < 40;
   const hitRoll = !stats.takeout && stats.maxHit > 60 && counting && dist <= HOUSE.rings[0];
-  // The crowd is sparing: applause only for a genuine takeout,
-  // a gasp only when a stone leaves play. Ordinary good stones
-  // get commentary, not a clatter after every delivery.
   if (stats.takeout) {
     say('takeout', 'tagTakeout', {}, 4.4, stats.team);
-    audio.cheer(0.55, 1.8);
   } else if (frozen) {
     say('freeze', 'tagShotRock', {}, 4.2, stats.team);
   } else if (hitRoll) {
@@ -346,7 +341,6 @@ function evaluateShot() {
     const reason = stone.x - 19 > SHEET.backX ? 'missHeavy'
       : stone.x < SHEET.hogFarX ? 'missHog' : 'missWide';
     say(reason, 'tagOut', {}, 3.6, stats.team);
-    audio.gasp(0.4);
   }
   // Count changed hands on that stone: say so, unless a bigger line ran.
   const countingAfter = scoreEnd(state.stones).team;
@@ -399,7 +393,6 @@ function finishEnd() {
   const matchOverEarly = state.end >= ENDS_IN_MATCH;
   if (matchOverEarly) {
     say('matchEnd', 'tagMatchEnd', {}, 6);
-    audio.cheer(0.85, 3.0);
   } else if (result.team >= 0) {
     const steal = result.team !== hammerBefore;
     const event = steal ? 'steal'
@@ -408,11 +401,6 @@ function finishEnd() {
     say(event, steal ? 'tagSteal' : 'tagScore',
       { team: TEAMS[result.team].name, points: result.points }, 5, result.team,
       { end: state.end });
-    // Applause for a steal or a multi-point end; a forced single
-    // and a blank end get the score chime and music only.
-    if (steal || result.points >= 2) {
-      audio.cheer(Math.min(0.8, 0.4 + result.points * 0.14), 2.2);
-    }
   } else {
     say('blank', 'tagBlank', {}, 4.4, null, { end: state.end });
   }
@@ -728,11 +716,6 @@ window.addEventListener('keydown', (event) => {
     state.instruction = { key: state.voiceOn ? 'voiceOn' : 'voiceOff' };
     return;
   }
-  if (key === 'b') {
-    state.reactionsOn = audio.toggleReactions();
-    state.instruction = { key: state.reactionsOn ? 'ambOn' : 'ambOff' };
-    return;
-  }
   if (state.phase === 'replay' && (key === ' ' || key === 'enter')) {
     state.replay.active = false;
     finishStone();
@@ -919,9 +902,8 @@ function updateSliding(dt) {
       audio.clack(event.strength);
       if (state.shotStats) {
         state.shotStats.maxHit = Math.max(state.shotStats.maxHit, event.strength);
-        if (event.strength >= 215 && !state.shotStats.gasped) {
-          state.shotStats.gasped = true;
-          audio.gasp(Math.min(0.8, event.strength / 420));
+        if (event.strength >= 215 && !state.shotStats.heavyCalled) {
+          state.shotStats.heavyCalled = true;
           const nowMs = performance.now();
           if (nowMs - state.shotStats.hitCommentaryAt > 2600) {
             state.shotStats.hitCommentaryAt = nowMs;
