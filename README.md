@@ -15,9 +15,17 @@ the default), and the whole interface and commentary follow it.
 
 The presentation is a club night, not a stadium show: sponsor boards
 for the bakery and the motor shop, a flat scorebar, a results ticker,
-bilingual commentary that talks about weight and the hog line rather
+commentary in seven languages that talks about weight and the hog line rather
 than slogans, and a paper scorecard between ends. Type is kept small
 and set like a printed programme; the hierarchy is in the layout.
+
+## Screenshots
+
+| Match | Fixture card |
+| --- | --- |
+| ![Match](screenshots/1-cover.jpg) | ![Fixture card](screenshots/2-fixture-card.jpg) |
+| Contact | Scorecard |
+| ![Contact](screenshots/3-replay.jpg) | ![Scorecard](screenshots/4-scorecard.jpg) |
 
 ## Play
 
