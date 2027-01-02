@@ -70,11 +70,14 @@ const state = {
   voiceOn: false,
   ambienceOn: true,
   difficultyName: 'CLUB NIGHT',
-  camera: { x: 640, y: 353, zoom: 1 },
+  camera: { x: 640, y: 350, zoom: 1 },
+  // Broadcast bars: 1 = expanded (cover / scorecard), 0 = slim strips
+  // while a stone is being aimed or travelling. Eased in frame().
+  chrome: 1,
   replay: { active: false, age: 0, duration: 2.6, frames: [], focusIndex: 0 },
   recording: null,
   shotStats: null,
-  mouse: { x: 1032, y: 353, down: false, wiggle: 0, lastX: 0, lastDirection: 0 },
+  mouse: { x: 1032, y: 350, down: false, wiggle: 0, lastX: 0, lastDirection: 0 },
   keys: new Set(),
 };
 
@@ -132,7 +135,7 @@ function beginTurn() {
   if (TEAMS[team].human) {
     state.phase = 'aim';
     state.aimAngle = Math.atan2(state.mouse.y - SHEET.centreY, state.mouse.x - SHEET.hackX);
-    state.headline = `Your stone — ${TEAMS[team].name} to throw (${state.thrown[team] + 1} of ${STONES_PER_TEAM})`;
+    state.headline = `${TEAMS[team].name} to throw — stone ${state.thrown[team] + 1} of ${STONES_PER_TEAM}`;
     state.instruction = state.tutorialStep === 0
       ? '① Mouse aims — the line bends with the turn.'
       : 'Aim, pick a shot, hold SPACE for weight.';
@@ -233,7 +236,7 @@ function evaluateShot() {
   } else if (!stone.out && dist <= 46) {
     say('drawGood', 'Shot rock · 最佳位置', {}, 4.2, stats.team);
     audio.cheer(0.65, 1.8);
-  } else if (!stone.out && stone.x > SHEET.hogFarX && stone.x < HOUSE.x - 112) {
+  } else if (!stone.out && stone.x > SHEET.hogFarX && stone.x < HOUSE.x - HOUSE.rings[0]) {
     say('guard', 'Guard · 保护壶', {}, 3.6, stats.team);
     audio.cheer(0.3, 1.1);
   } else if (stone.out) {
@@ -675,20 +678,23 @@ function frame(now) {
     return;
   }
   state.bannerAge += dt;
+  const chromeTarget = ['menu', 'banner', 'over'].includes(state.phase) ? 1 : 0;
+  state.chrome += (chromeTarget - state.chrome) * Math.min(1, dt * 7);
+  if (Math.abs(chromeTarget - state.chrome) < 0.01) state.chrome = chromeTarget;
   state.shake = Math.max(0, state.shake - dt * 26);
   booth.update(dt);
   if (booth.current !== state.commentary) state.commentary = booth.current;
 
   // Director's camera targets per phase, eased so cuts feel like pushes.
-  const camTarget = { x: 640, y: 353, zoom: 1 };
+  const camTarget = { x: 640, y: 350, zoom: 1 };
   if (state.phase === 'sliding' && state.travellingStone) {
     const s = state.travellingStone;
-    camTarget.x = 640 + Math.max(0, Math.min(1, (s.x - 420) / 560)) * 300;
-    camTarget.y = 353 + (s.y - 353) * 0.18;
-    camTarget.zoom = 1 + Math.max(0, Math.min(1, (s.x - 420) / 560)) * 0.10;
+    camTarget.x = 640 + Math.max(0, Math.min(1, (s.x - 420) / 560)) * 24;
+    camTarget.y = 350 + (s.y - 350) * 0.18;
+    camTarget.zoom = 1 + Math.max(0, Math.min(1, (s.x - 420) / 560)) * 0.08;
   } else if (state.phase === 'replay') {
-    camTarget.x = 860;
-    camTarget.zoom = 1.03;
+    camTarget.x = 676;
+    camTarget.zoom = 1.06;
   } else if (state.phase === 'banner' || state.phase === 'over') {
     camTarget.zoom = 0.985;
   }

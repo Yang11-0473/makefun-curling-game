@@ -37,11 +37,11 @@ export function evaluatePosition(stones, team) {
   }
   for (const stone of live) {
     const d = distanceToButton(stone);
-    const closeness = Math.max(0, 170 - d) / 170;
+    const closeness = Math.max(0, 210 - d) / 210;
     value += (stone.team === team ? 1 : -1) * closeness * 7;
     // A guard parked on the centre line in front of the house is an asset.
     const guarding = stone.x > SHEET.hogFarX && stone.x < HOUSE.x - HOUSE.rings[0] &&
-      Math.abs(stone.y - SHEET.centreY) < 46;
+      Math.abs(stone.y - SHEET.centreY) < 56;
     if (guarding) value += stone.team === team ? 5 : -5;
   }
   return value;
@@ -67,8 +67,8 @@ export function chooseAiShot(stones, team, stonesLeft, hasHammer, wobbleScale = 
 
   // Draws to different spots in the house, both turns of the handle.
   const drawSpots = [
-    [HOUSE.x, HOUSE.y], [HOUSE.x - 34, HOUSE.y - 30], [HOUSE.x - 30, HOUSE.y + 34],
-    [HOUSE.x + 30, HOUSE.y - 26], [HOUSE.x - 58, HOUSE.y],
+    [HOUSE.x, HOUSE.y], [HOUSE.x - 42, HOUSE.y - 37], [HOUSE.x - 37, HOUSE.y + 42],
+    [HOUSE.x + 37, HOUSE.y - 32], [HOUSE.x - 71, HOUSE.y],
   ];
   for (const [x, y] of drawSpots) {
     for (const spin of [-0.75, 0.75]) {
@@ -80,7 +80,7 @@ export function chooseAiShot(stones, team, stonesLeft, hasHammer, wobbleScale = 
   }
 
   // Guards: centre line and corner, protecting a counter or building one.
-  for (const [x, y] of [[HOUSE.x - 168, HOUSE.y], [HOUSE.x - 150, HOUSE.y - 74], [HOUSE.x - 150, HOUSE.y + 74]]) {
+  for (const [x, y] of [[HOUSE.x - 182, HOUSE.y], [HOUSE.x - 168, HOUSE.y - 88], [HOUSE.x - 168, HOUSE.y + 88]]) {
     for (const spin of [-0.5, 0.5]) {
       addCandidate('guard', aimAngleAt(x, y) - spin * 0.02, 0.295, spin);
       addCandidate('guard', aimAngleAt(x, y) - spin * 0.02, 0.315, spin);
@@ -98,12 +98,12 @@ export function chooseAiShot(stones, team, stonesLeft, hasHammer, wobbleScale = 
   // Freeze / tap-back when a rival sits shot and we hold the hammer.
   if (rivalsInHouse.length && hasHammer && stonesLeft <= 2) {
     const target = rivalsInHouse[0];
-    addCandidate('tap', aimAngleAt(target.x - 20, target.y), 0.46, 0.4);
-    addCandidate('tap', aimAngleAt(target.x - 20, target.y), 0.52, -0.4);
+    addCandidate('tap', aimAngleAt(target.x - 24, target.y), 0.46, 0.4);
+    addCandidate('tap', aimAngleAt(target.x - 24, target.y), 0.52, -0.4);
   }
   if (mineInHouse.length === 0 && rivalsInHouse.length === 0 && stonesLeft > 4) {
     // Empty house early: prefer building with a guard half the time.
-    addCandidate('guard', aimAngleAt(HOUSE.x - 168, HOUSE.y), 0.30, 0.5);
+    addCandidate('guard', aimAngleAt(HOUSE.x - 182, HOUSE.y), 0.30, 0.5);
   }
 
   let best = null;

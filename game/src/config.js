@@ -3,12 +3,16 @@
 
 export const VIEW = { width: 1280, height: 720 };
 
+// The sheet owns most of the picture. During play the broadcast bars
+// shrink to slim strips above and below it; the full scorebar, ticker
+// and control panel only expand over the ice on the cover and the
+// between-ends scorecard, when nobody is aiming.
 export const SHEET = {
   left: 56,
   right: 1224,
-  top: 132,
-  bottom: 574,
-  centreY: 353,
+  top: 78,
+  bottom: 622,
+  centreY: 350,
   hackX: 148,
   hogNearX: 318,
   hogFarX: 842,
@@ -19,10 +23,10 @@ export const SHEET = {
 export const HOUSE = {
   x: SHEET.teeX,
   y: SHEET.centreY,
-  rings: [112, 76, 40, 15],
+  rings: [138, 94, 49, 18],
 };
 
-export const STONE_RADIUS = 17;
+export const STONE_RADIUS = 19;
 export const ENDS_IN_MATCH = 4;
 export const STONES_PER_TEAM = 8;
 
