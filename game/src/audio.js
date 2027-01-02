@@ -25,7 +25,8 @@
 const SAMPLES = [
   'opening', 'recap', 'bgm', 'victory',
   'slide', 'sweep', 'sweep-single',
-  'hit-light', 'hit-medium', 'hit-heavy', 'release',
+  'hit-light', 'hit-light-2', 'hit-medium', 'hit-medium-2',
+  'hit-heavy', 'hit-heavy-2', 'release',
   'band-tick', 'score-win', 'score-lose',
   'gasp', 'cheer',
 ];
@@ -378,8 +379,12 @@ export class RinkAudio {
     if (!this.ctx || this.muted) return;
     const tier = strength < 120 ? 'hit-light'
       : strength < 215 ? 'hit-medium' : 'hit-heavy';
+    // Two recorded variants per tier, alternating so repeated
+    // contact never sounds like the same sample on a loop.
+    this.clackFlip = !this.clackFlip;
+    const variant = this.clackFlip ? tier : `${tier}-2`;
     const level = Math.min(0.95, 0.35 + strength / 420);
-    if (this.playSample(tier, level, 0.96 + Math.random() * 0.08)) return;
+    if (this.playSample(variant, level, 0.96 + Math.random() * 0.08)) return;
     const ctx = this.ctx;
     const t = ctx.currentTime;
     const source = ctx.createBufferSource();

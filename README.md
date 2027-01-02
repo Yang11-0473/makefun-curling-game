@@ -120,8 +120,11 @@ never change; only the furniture around them does.
   replays and the scorecard, and a victory stinger when you take
   an end or the match. Granite slide and brush loops follow the
   stone (brushes pulsed at the 3.5 Hz stroke tempo), collisions
-  are tiered light/medium/heavy by impact strength, and the
-  gold-band tick and score chimes are recorded. The UI click
+  are tiered light/medium/heavy by impact strength with two
+  recorded variants per tier alternating, and the gold-band tick
+  (a soft marimba two-note) and score stingers are recorded.
+  Effects are the refined v2 pack supplied for the game: softer,
+  lower, less mechanical than the first pass. The UI click
   stays the original synthesised blip, which sat better. If a
   browser cannot decode Opus, every event falls back to the
   original synthesised sound, so the game is never silent. Heavy hits cut to a slow-motion replay (click or
