@@ -64,7 +64,7 @@ function pebbleFactor(x, y) {
 
 // Deceleration at a given speed: mu rises as the stone slows, so it
 // holds its line early and dies quickly at the end.
-export function frictionAt(speed, x = 0, y = 0) {
+function frictionAt(speed, x = 0, y = 0) {
   const factor = clamp(Math.sqrt(PHYSICS.frictionRefSpeed / Math.max(speed, 25)), 0.6, 2.4);
   return PHYSICS.friction * factor * pebbleFactor(x, y);
 }
@@ -214,6 +214,6 @@ export function scoreEnd(stones) {
   return { team: winner, points: counting.length, counting };
 }
 
-export function clamp(value, lo, hi) {
+function clamp(value, lo, hi) {
   return Math.max(lo, Math.min(hi, value));
 }

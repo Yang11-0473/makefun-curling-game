@@ -20,24 +20,113 @@ export function detectLang() {
  return LANGS.some((l) => l.code === code) ? code : "en";
 }
 
-// Club culture notes: ten in English (other languages fall back),
-// dealt without repeats
-// (menu quote + one footnote per end on the scorecard).
+// Club culture notes: ten per language, dealt without repeats
+// (menu quote + scorecard footnotes + coach-card relay).
 const CULTURE_NOTES = {
  en: {
-  loreTag: "CLUB NOTE",
-  lore: [
-   "Curling began on 16th-century frozen Scottish lochs — locals still call it “the roaring game” for the rumble of granite over pebble.",
-   "The word “curling” may trace to the Scots verb “curr,” describing the low growling sound a stone makes across the ice.",
-   "Almost every Olympic curling stone comes from Ailsa Craig, a volcanic island off Scotland whose dense granite resists water and impact.",
-   "A regulation curling stone weighs nearly 20 kg (about 44 lb) — yet on pebbled ice it glides at the nudge of a wrist.",
-   "A curling sheet is never flat glass: ice-makers mist it with droplets called pebble so the stone rides the bumps and curls late.",
-   "The “hack” got its name because early players literally hacked footholds into the frozen pond to push off from.",
-   "The team captain is called the “skip,” borrowed from the Dutch “schipper” — like a ship’s captain, reading the line from the far end.",
-   "Because every guard, draw and takeout sets up the next stone, curlers often nickname the sport “chess on ice.”",
-   "The hog line owes its name to centuries-old Scottish clubs, marking the minimum distance a delivered stone must clear to stay in play.",
-   "By the Spirit of Curling, the winners traditionally buy the losers a drink afterward — broomstacking, not bragging rights.",
-  ],
+   loreTag: "CLUB NOTE",
+   lore: [
+     "Curling began on 16th-century frozen Scottish lochs — locals still call it “the roaring game” for the rumble of granite over pebble.",
+     "The word “curling” may trace to the Scots verb “curr,” describing the low growling sound a stone makes across the ice.",
+     "Almost every Olympic curling stone comes from Ailsa Craig, a volcanic island off Scotland whose dense granite resists water and impact.",
+     "A regulation curling stone weighs nearly 20 kg (about 44 lb) — yet on pebbled ice it glides at the nudge of a wrist.",
+     "A curling sheet is never flat glass: ice-makers mist it with droplets called pebble so the stone rides the bumps and curls late.",
+     "The “hack” got its name because early players literally hacked footholds into the frozen pond to push off from.",
+     "The team captain is called the “skip,” borrowed from the Dutch “schipper” — like a ship’s captain, reading the line from the far end.",
+     "Because every guard, draw and takeout sets up the next stone, curlers often nickname the sport “chess on ice.”",
+     "The hog line owes its name to centuries-old Scottish clubs, marking the minimum distance a delivered stone must clear to stay in play.",
+     "By the Spirit of Curling, the winners traditionally buy the losers a drink afterward — broomstacking, not bragging rights.",
+   ],
+ },
+ zh: {
+   loreTag: "俱乐部注记",
+   lore: [
+     "冰壶起源于 16 世纪苏格兰结冰的湖面，当地人至今叫它“轰鸣的游戏”，指的正是花岗岩滚过冰粒的低沉声响。",
+     "英文 curling 一词常被认为源自苏格兰语动词 curr，用来形容冰壶贴着冰面滑行时发出的低沉滚动声。",
+     "几乎所有奥运赛场的冰壶都采自苏格兰艾尔莎克雷格火山岛——那里的花岗岩致密耐撞、几乎不吸水。",
+     "一颗标准比赛冰壶重约 20 公斤，但在喷满冰粒的赛道上，轻轻一推就能优雅滑出几十米。",
+     "冰壶场地并非镜面冰，制冰师会喷出细小水珠冻成“鹅卵石”（pebble），好让冰壶滑得轻快、尾段转弯。",
+     "起投处的脚蹬叫 hack，因为早年冰壶手真的会在结冰的池塘上凿出两个脚坑用来蹬地发力。",
+     "队长被称为 skip，源自荷兰语 schipper（船长）——如同掌舵人一样，站在对面圆垒里为全队指挥线路。",
+     "每一颗保护壶、投进和击打都在为后续局面铺垫，所以冰壶也常被爱好者称作“冰上国际象棋”。",
+     "“前掷线”（hog line）得名于几百年前的苏格兰俱乐部传统，用来标记每一投必须滑过才算有效的最低距离。",
+     "遵循“冰壶精神”，赛后传统上由赢家请输家喝一杯——人们叫它 broomstacking，比胜负更看重情谊。",
+   ],
+ },
+ ja: {
+   loreTag: "クラブメモ",
+   lore: [
+     "カーリングは16世紀スコットランドの凍った湖で生まれました。ペブルの上を走る石の低い響きから「轟音のゲーム」と呼ばれます。",
+     "「カーリング」の名は、氷上を走る低い音を表すスコットランド語の動詞「curr」に由来するとも言われています。",
+     "五輪で使われる石のほとんどは、スコットランド沖の火山島アルサクレイグ産。緻密で水に強く、衝撃にも耐えます。",
+     "公式のストーンは約20kgもありますが、ペブルの上なら手首のひと押しで滑らかに氷上を進みます。",
+     "氷面は鏡のように平らではなく、ペブルと呼ばれる細かな水滴を凍らせることで、滑走と終盤のカールが生まれます。",
+     "蹴り出し台の「ハック（hack）」は、昔の人々が凍った池に実際に足場を削り出していたことに由来します。",
+     "司令塔の「スキップ（skip）」はオランダ語の船長（schipper）が語源。対岸のハウスから船長のように航路を示します。",
+     "ガードやドローの一投ごとに次の展開が変わるため、カーリングはよく「氷上のチェス」と呼ばれます。",
+     "ホッグラインは古いスコットランドのクラブに由来する境界線で、これを超えられない石はインプレーになりません。",
+     "カーリング精神の伝統では、試合後に勝者が敗者へ一杯おごります。勝負の後の「ブルームスタッキング」も競技の一部です。",
+   ],
+ },
+ ko: {
+   loreTag: "클럽 노트",
+   lore: [
+     "컬링은 16세기 스코틀랜드의 얼어붙은 호수에서 시작됐습니다. 페블 위를 구르는 화강암 소리 때문에 ‘포효하는 게임’이라 불립니다.",
+     "‘컬링’이라는 이름은 얼음 위를 구르는 낮은 소리를 뜻하는 스코틀랜드어 동사 ‘curr’에서 왔다는 설이 널리 알려져 있습니다.",
+     "올림픽 컬링 스톤 대부분은 스코틀랜드 아일사 크레이그 화산섬 화강암으로 만듭니다. 치밀해 물이 스며들지 않고 충격에 강합니다.",
+     "정규 스톤 하나의 무게는 약 20kg이지만, 페블 처리된 얼음 위에서는 손목의 가벼운 힘만으로도 멀리 미끄러집니다.",
+     "컬링 시트는 거울 같은 얼음이 아닙니다. 미세한 물방울을 얼린 ‘페블’ 덕분에 스톤이 매끄럽게 미끄러지고 후반에 휘어집니다.",
+     "투구 발판인 ‘핵(hack)’은 옛 선수들이 얼어붙은 연못에 실제로 발 디딜 홈을 파서 쓰던 데서 유래했습니다.",
+     "주장을 뜻하는 ‘스킵(skip)’은 네덜란드어 선장(schipper)에서 온 말로, 반대편 하우스에서 배의 선장처럼 경로를 지휘합니다.",
+     "가드와 드로 하나하나가 다음 수의 판을 짜기 때문에 컬링은 흔히 ‘얼음 위의 체스’로 불립니다.",
+     "호그 라인은 오래된 스코틀랜드 클럽 전통에서 붙은 이름으로, 던진 스톤이 경기에 남기 위해 반드시 넘어야 하는 최소 거리입니다.",
+     "‘컬링의 정신’ 전통에 따라 경기가 끝나면 승자가 패자에게 한 잔 대접합니다. 승부보다 우정을 중시하는 문화입니다.",
+   ],
+ },
+ de: {
+   loreTag: "CLUBNOTIZ",
+   lore: [
+     "Curling entstand im 16. Jahrhundert auf zugefrorenen schottischen Lochs — wegen des Grollens auf dem Pebble heißt es „the roaring game“.",
+     "Der Name „Curling“ geht vermutlich auf das schottische Verb „curr“ zurück, das das tiefe Rollen des Steins über das Eis beschreibt.",
+     "Fast alle Olympiasteine stammen von der Vulkaninsel Ailsa Craig: extrem dichter Granit, der Wasser und harten Treffern widersteht.",
+     "Ein Turnierstein wiegt knapp 20 kg — auf dem feinen Pebble-Eis gleitet er trotzdem schon nach einem sanften Schwung aus dem Handgelenk.",
+     "Eine Curlingbahn ist kein Spiegelglas. Feine gefrorene Wassertropfen (Pebble) lassen den Stein frei gleiten und spät curlen.",
+     "Der Abstoßblock „Hack“ heißt so, weil Spieler früher tatsächlich Trittstufen direkt ins zugefrorene Teich-Eis hackten.",
+     "Der Kapitän heißt „Skip“, abgeleitet vom niederländischen „schipper“ — er liest die Linie vom Haus aus wie ein Kapitän.",
+     "Weil jeder Guard, Draw und Takeout den nächsten Zug vorbereitet, nennt man Curling auch gern „Schach auf dem Eis“.",
+     "Die Hog Line stammt aus alten schottischen Clubregeln und markiert die Mindestweite, die ein gespielter Stein erreichen muss.",
+     "Nach dem „Spirit of Curling“ laden die Gewinner traditionell die Verlierer auf ein Getränk ein — das gehört zum Clubabend dazu.",
+   ],
+ },
+ fr: {
+   loreTag: "NOTE DU CLUB",
+   lore: [
+     "Le curling est né au XVIe siècle sur les lochs gelés d’Écosse ; le grondement du granit sur le pebble lui vaut le surnom de « jeu rugissant ».",
+     "Le mot « curling » viendrait du verbe écossais « curr », évoquant le roulement grave de la pierre sur la glace.",
+     "La quasi-totalité des pierres olympiques vient d’Ailsa Craig, une île volcanique écossaise au granit dense et résistant aux chocs.",
+     "Une pierre réglementaire pèse près de 20 kg — pourtant, sur une glace couverte de pebble, une simple impulsion suffit à la lancer.",
+     "La piste n’est jamais lisse comme un miroir : de fines gouttelettes gelées (pebble) font glisser la pierre et courber sa trajectoire.",
+     "Le bloc de départ, appelé « hack », rappelle l’époque où l’on taillait directement des encoches dans la glace pour prendre appui.",
+     "Le capitaine se nomme « skip », du néerlandais « schipper » : tel un capitaine de navire, il dicte la ligne depuis la maison.",
+     "Comme chaque garde et chaque placement préparent le coup suivant, le curling est souvent surnommé les « échecs sur glace ».",
+     "La hog line vient d’une vieille tradition écossaise : elle marque la distance minimale qu’une pierre doit franchir pour rester en jeu.",
+     "Selon l’esprit du curling, les vainqueurs offrent traditionnellement un verre aux vaincus après le match — convivialité avant tout.",
+   ],
+ },
+ es: {
+   loreTag: "NOTA DEL CLUB",
+   lore: [
+     "El curling nació en el siglo XVI en los lagos helados de Escocia; por el rumor del granito sobre el hielo lo llaman «el juego rugiente».",
+     "El nombre «curling» podría venir del verbo escocés «curr», que describe el rumor grave de la piedra al deslizarse.",
+     "Casi todas las piedras olímpicas proceden de la isla volcánica de Ailsa Craig, cuyo granito denso resiste impactos y humedad.",
+     "Una piedra oficial pesa casi 20 kg, pero sobre el hielo con pebble se desliza con un suave impulso de la muñeca.",
+     "La pista no es un espejo plano: diminutas gotas heladas (pebble) permiten que la piedra deslice libremente y curve al final.",
+     "El taco de salida («hack») se llama así porque antiguamente los jugadores tallaban apoyos directamente en el hielo.",
+     "El capitán se llama «skip», del neerlandés «schipper»: como el patrón de un barco, marca la línea desde la casa.",
+     "Como cada guardia y cada draw preparan la siguiente jugada, al curling suelen llamarlo «ajedrez sobre hielo».",
+     "La línea de hog viene de antiguos clubes escoceses y marca la distancia mínima que una piedra debe superar para seguir en juego.",
+     "Según el espíritu del curling, los ganadores invitan tradicionalmente a una bebida a los rivales al terminar el partido.",
+   ],
  },
 };
 export const STRINGS = {

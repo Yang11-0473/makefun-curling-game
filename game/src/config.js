@@ -96,6 +96,3 @@ export function powerToSpeed(power) {
   return PHYSICS.minThrowSpeed + p * (PHYSICS.maxThrowSpeed - PHYSICS.minThrowSpeed);
 }
 
-export function speedToPower(speed) {
-  return (speed - PHYSICS.minThrowSpeed) / (PHYSICS.maxThrowSpeed - PHYSICS.minThrowSpeed);
-}

@@ -91,6 +91,8 @@ const state = {
   ? 'touch' : 'desktop',
  loreDeck: [],
  matchLore: [],
+ loreCoachCursor: 0, // relay notes shown so far (slots 5..9)
+ loreCoachSlot: -1, // current relay slot; -1 once all shown
  loreMenuPending: false,
 };
 
@@ -104,12 +106,26 @@ function buildLoreDeck(len) {
  return deck;
 }
 
-// Deal the next five notes; reshuffle only when fewer than five remain.
+// Deal all ten notes: menu 1 + scorecards 4 + coach relay 5, so a
+// whole match shows every note exactly once. The tutorial card
+// carries relay slot 5, so the cursor starts past it.
 function dealMatchLore() {
- if (!state.loreDeck || state.loreDeck.length < 9) {
+ if (!state.loreDeck || state.loreDeck.length < 10) {
   state.loreDeck = buildLoreDeck(STRINGS.en.lore.length);
  }
- state.matchLore = state.loreDeck.splice(0, 9); // menu, scorecards, coach x4
+ state.matchLore = state.loreDeck.splice(0, 10);
+ state.loreCoachCursor = 1;
+ state.loreCoachSlot = 5;
+}
+
+function advanceCoachLore() {
+ const slot = 5 + state.loreCoachCursor;
+ if (slot < state.matchLore.length) {
+  state.loreCoachSlot = slot;
+  state.loreCoachCursor += 1;
+ } else {
+  state.loreCoachSlot = -1; // all shown: card stays retired
+ }
 }
 
 // Opening deal: the menu card shows slot 0, the scorecards 1-4.
@@ -214,6 +230,7 @@ function beginTurn() {
   if (state.thrown[team] === STONES_PER_TEAM - 1) {
    say('lastStone', 'tagLastStone', {}, 4.2, team);
   }
+  if (!(state.end === 1 && state.thrown[0] === 0)) advanceCoachLore();
   refreshCoach();
  } else {
   const stonesLeft = STONES_PER_TEAM - state.thrown[team];
@@ -236,22 +253,24 @@ function beginTurn() {
  }
 }
 
-// Coach/culture card: resident through the first aim of each end
-// (time to read), back next end with the next note. End 1 walks the
-// three steps with the throw: aim -> locked/charging -> sweeping.
-// Later ends show the note only, during that first aim.
+// Coach/culture card: end 1 stone 1 walks the three steps with
+// the throw (aim -> locked/charging -> sweeping) over relay note
+// slot 5; after that, each human aim relays the next unseen note
+// until all ten have shown, then the card retires for the match.
 function refreshCoach() {
- if (state.end > 1) {
-  if (state.phase === 'aim' && state.thrown[0] === 0) state.coach = { loreOnly: true };
- } else if (state.thrown[0] === 0 && state.phase === 'aim') {
+ if (state.end === 1 && state.thrown[0] === 0 && state.phase === 'aim') {
   state.coach = state.aimLocked
-   ? { title: 'coachChargeTitle', body: 'coachChargeBody' }
-   : { title: 'coachAimTitle', body: 'coachAimBody' };
- } else if (state.thrown[0] === 0 && state.phase === 'charging') {
-  state.coach = { title: 'coachChargeTitle', body: 'coachChargeBody' };
- } else if (state.thrown[0] === 1 && state.phase === 'sliding' &&
+   ? { title: 'coachChargeTitle', body: 'coachChargeBody', slot: 5 }
+   : { title: 'coachAimTitle', body: 'coachAimBody', slot: 5 };
+ } else if (state.end === 1 && state.thrown[0] === 0 && state.phase === 'charging') {
+  state.coach = { title: 'coachChargeTitle', body: 'coachChargeBody', slot: 5 };
+ } else if (state.end === 1 && state.thrown[0] === 1 && state.phase === 'sliding' &&
   state.travellingStone && TEAMS[state.travellingStone.team].human) {
-  state.coach = { title: 'coachSweepTitle', body: 'coachSweepBody' };
+  state.coach = { title: 'coachSweepTitle', body: 'coachSweepBody', slot: 5 };
+ } else if (state.phase === 'aim' && state.loreCoachSlot >= 0) {
+  state.coach = { loreOnly: true, slot: state.loreCoachSlot };
+ } else {
+  state.coach = null;
  }
 }
 
@@ -930,7 +949,7 @@ let lastTime = performance.now();
 function frame(now) {
  const dt = Math.min(0.033, (now - lastTime) / 1000);
  lastTime = now;
- const coachTarget = state.coach && ((state.phase === 'aim' && state.thrown[0] === 0) ||
+ const coachTarget = state.coach && ((state.phase === 'aim' && (state.coach.loreOnly || state.thrown[0] === 0)) ||
   (!state.coach.loreOnly && ((state.phase === 'charging' && state.thrown[0] === 0) ||
    (state.phase === 'sliding' && state.thrown[0] === 1 &&
     state.travellingStone && TEAMS[state.travellingStone.team].human)))) ? 1 : 0;

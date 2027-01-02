@@ -626,22 +626,28 @@ function drawSlimBar(ctx, state) {
  });
  ctx.restore();
  ctx.textAlign = 'left';
+ const endLabel = tr(state, 'endOf', { end: Math.min(state.end, ENDS_IN_MATCH), total: ENDS_IN_MATCH });
  ctx.fillStyle = P.chromeInk;
  ctx.font = `600 15px ${FONT}`;
- ctx.fillText(tr(state, 'endOf', { end: Math.min(state.end, ENDS_IN_MATCH), total: ENDS_IN_MATCH }), 82, 37);
- // Hammer's last stone of the end gets a gold broadcast tag.
+ ctx.fillText(endLabel, 82, 37);
+ // Hammer's last stone gets a gold tag, placed after the end label
+ // at its measured width so long locales never overlap it.
  if (state.thrown[0] + state.thrown[1] >= 15 &&
   !['menu', 'banner', 'over'].includes(state.phase)) {
+  const endW = ctx.measureText(endLabel).width;
   const label = tr(state, 'tagLastStone').toUpperCase();
   ctx.font = `700 10.5px ${FONT}`;
-  const w = ctx.measureText(label).width + 20;
-  ctx.fillStyle = '#c89b54';
-  roundedRect(ctx, 168, 22, w, 20, 10);
-  ctx.fill();
-  ctx.fillStyle = '#241a08';
-  ctx.textAlign = 'center';
-  ctx.fillText(label, 168 + w / 2, 36);
-  ctx.textAlign = 'left';
+  const w = ctx.measureText(label).width + 18;
+  const pillX = Math.max(168, 82 + endW + 10);
+  if (pillX + w <= 324) {
+   ctx.fillStyle = '#c89b54';
+   roundedRect(ctx, pillX, 22, w, 20, 10);
+   ctx.fill();
+   ctx.fillStyle = '#241a08';
+   ctx.textAlign = 'center';
+   ctx.fillText(label, pillX + w / 2, 36);
+   ctx.textAlign = 'left';
+  }
  }
 
  const cy = 37;
@@ -760,7 +766,6 @@ function drawScoreboard(ctx, state, time = 0) {
   ctx.textAlign = 'left';
   ctx.font = `500 11px ${FONT}`;
   ctx.fillStyle = P.text(0.55);
-  if (team.id === 0) ctx.fillText('', startX, 100);
   for (let i = 0; i < 8; i++) {
    ctx.fillStyle = i < remaining ? team.colour : P.text(0.16);
    ctx.beginPath();
@@ -1099,7 +1104,6 @@ function drawControlPanel(ctx, state) {
  ctx.font = `600 14px ${FONT}`;
  ctx.fillStyle = P.stroke(0.75);
  if (state.phase === 'sliding') ctx.fillText(tr(state, 'sweepHint'), 58, 692);
- ctx.fillText('', 58, 700);
 
  SHOT_PRESETS.forEach((preset, i) => {
   const rect = { x: 372 + i * 168, y: 642, w: 152, h: 52 };
@@ -1490,8 +1494,7 @@ function drawCoach(ctx, state) {
   wrapText(ctx, tr(state, 'keyHints'), x + 18, fy + 16, w - 34, 15, 2);
   fy += 32;
  }
- // Culture footnote under the controls: English club note, gone
- // with the card after the first throw.
+ // Culture footnote under the controls, gone with the card.
  if (!coach.loreOnly) {
   ctx.strokeStyle = 'rgba(29,36,33,0.22)';
   ctx.beginPath(); ctx.moveTo(x + 18, fy); ctx.lineTo(x + w - 16, fy); ctx.stroke();
@@ -1501,7 +1504,7 @@ function drawCoach(ctx, state) {
  ctx.fillText(tr(state, 'loreTag'), x + 18, fy + 16);
  ctx.font = `italic 500 12px ${SERIF}`;
  ctx.fillStyle = 'rgba(29,36,33,0.85)';
- wrapText(ctx, loreFor(state, 4 + state.end), x + 18, fy + 32, w - 34, 15, 2);
+ wrapText(ctx, loreFor(state, coach.slot ?? (4 + state.end)), x + 18, fy + 32, w - 34, 15, 2);
  ctx.restore();
 }
 

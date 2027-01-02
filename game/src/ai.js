@@ -35,7 +35,7 @@ function simulate(stones, team, angle, power, spin) {
 
 // How good is this resting position for `team`? Points on the board count
 // most, then shot stone, then guards shielding counters, then proximity.
-export function evaluatePosition(stones, team) {
+function evaluatePosition(stones, team) {
   const score = scoreEnd(stones);
   let value = 0;
   if (score.team === team) value += score.points * 34;
