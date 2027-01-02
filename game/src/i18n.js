@@ -45,9 +45,9 @@ export function pick(state, item) {
   return tr(state, item.key, item.vars || {});
 }
 
-// Device-adaptive control hints (4399-style: keys always on screen on
-// desktop, big thumb buttons on touch). Kept as overrides so the big
-// tables above stay untouched.
+// Device-adaptive control hints (desktop key hints ride inside the
+// coaching card, touch gets big thumb buttons). Kept as overrides so
+// the big tables above stay untouched.
 const CONTROL_STRINGS = {
   en: { keyHints: "←→ aim · 1/2/3 shot · Q/E turn · SPACE hold & release · S sweep · R restart · P pause", menuKeys: "←→ opponent · ENTER play · H rules", restart: "↻ Restart", inAimLocked: "Direction locked — hold SPACE / press again to charge, release in the gold band.", quickPlay: "ENTER — play now" },
   zh: { keyHints: "←→ 瞄准 · 1/2/3 战术 · Q/E 旋转 · 空格按住松手投壶 · S 扫冰 · R 重开 · P 暂停", menuKeys: "←→ 选对手 · 回车开始 · H 规则", restart: "↻ 重开", inAimLocked: "Direction locked — hold SPACE / press again to charge, release in the gold band.", inAimLocked: "方向已锁定——按住空格或再次按下蓄力，金色区间松手。", quickPlay: "回车 — 立即开始" },

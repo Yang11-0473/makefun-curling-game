@@ -1220,22 +1220,27 @@ function drawLangPicker(ctx, state) {
 
 // Coach card: step-by-step for the first end, then only when the
 // situation calls for it (last stone, lying second, counting).
+// On desktop the key hints live in this card's footer — taught
+// while coaching, then gone with the card instead of sitting over
+// the ice for the whole match (H reopens them in the rules).
 function drawCoach(ctx, state) {
   const coach = state.coach;
   if (!coach) return;
   if (!['aim', 'charging', 'sliding', 'aiAim'].includes(state.phase)) return;
+  const showKeys = state.inputMode !== 'touch';
+  const h = showKeys ? 140 : 104;
   ctx.save();
   const x = 52;
   const y = 66;
   const w = 430;
   ctx.fillStyle = 'rgba(239,233,218,0.96)';
-  roundedRect(ctx, x, y, w, 104, 3);
+  roundedRect(ctx, x, y, w, h, 3);
   ctx.fill();
   ctx.strokeStyle = 'rgba(29,36,33,0.4)';
   ctx.lineWidth = 1;
   ctx.stroke();
   ctx.fillStyle = TEAMS[0].colour;
-  ctx.fillRect(x, y, 6, 104);
+  ctx.fillRect(x, y, 6, h);
   ctx.textAlign = 'left';
   ctx.fillStyle = INK;
   ctx.font = `600 15.5px ${FONT}`;
@@ -1243,6 +1248,16 @@ function drawCoach(ctx, state) {
   ctx.font = `500 13px ${FONT}`;
   ctx.fillStyle = 'rgba(29,36,33,0.82)';
   wrapText(ctx, tr(state, coach.body), x + 18, y + 50, w - 34, 18, 3);
+  if (showKeys) {
+    ctx.strokeStyle = 'rgba(29,36,33,0.22)';
+    ctx.beginPath();
+    ctx.moveTo(x + 18, y + 106);
+    ctx.lineTo(x + w - 16, y + 106);
+    ctx.stroke();
+    ctx.font = `600 11.5px ${FONT}`;
+    ctx.fillStyle = 'rgba(29,36,33,0.68)';
+    wrapText(ctx, tr(state, 'keyHints'), x + 18, y + 122, w - 34, 15, 2);
+  }
   ctx.restore();
 }
 
@@ -1285,29 +1300,10 @@ function drawActionButtons(ctx, state) {
   ctx.restore();
 }
 
-// Desktop key strip: resident at the foot of the ice during play,
-// like a 4399 operation bar. Touch devices never see it.
-function drawKeyHints(ctx, state) {
-  if (state.inputMode === 'touch') return;
-  if (['menu', 'banner', 'over'].includes(state.phase) || state.showLang) return;
-  ctx.save();
-  ctx.font = `600 13px ${FONT}`;
-  const text = tr(state, 'keyHints');
-  const w = ctx.measureText(text).width + 36;
-  const x = (VIEW.width - w) / 2;
-  ctx.fillStyle = 'rgba(24,30,27,0.88)';
-  roundedRect(ctx, x, 596, w, 28, 14);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(169,196,216,0.4)';
-  ctx.stroke();
-  ctx.fillStyle = '#e6e2d6';
-  ctx.textAlign = 'center';
-  ctx.fillText(text, VIEW.width / 2, 614);
-  ctx.restore();
-}
-
 function drawRestartButton(ctx, state) {
-  if (state.phase === 'menu' || state.showLang) return;
+  // Not over the scorecard/final card, where it would cover the title;
+  // R still restarts from those screens.
+  if (['menu', 'banner', 'over'].includes(state.phase) || state.showLang) return;
   const rect = restartButtonRect();
   ctx.save();
   ctx.fillStyle = 'rgba(24,30,27,0.88)';
@@ -1392,7 +1388,6 @@ export function drawScene(ctx, state, time) {
   if (!['menu', 'banner', 'over'].includes(state.phase)) drawLowerThird(ctx, state);
   drawCoach(ctx, state);
   drawActionButtons(ctx, state);
-  drawKeyHints(ctx, state);
   drawRestartButton(ctx, state);
   drawReplay(ctx, state);
   if (state.phase === 'menu' && !state.showLang) drawMenu(ctx, state, time);

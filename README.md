@@ -21,11 +21,11 @@ and set like a printed programme; the hierarchy is in the layout.
 
 ## Screenshots
 
-| Match | Fixture card |
+| Pick the opposition | Sweeping |
 | --- | --- |
-| ![Match](screenshots/1-cover.jpg) | ![Fixture card](screenshots/2-fixture-card.jpg) |
+| ![Pick the opposition](screenshots/1-mode.jpg) | ![Sweeping](screenshots/2-sweep.jpg) |
 | Contact | Scorecard |
-| ![Contact](screenshots/3-replay.jpg) | ![Scorecard](screenshots/4-scorecard.jpg) |
+| ![Contact](screenshots/3-contact.jpg) | ![Scorecard](screenshots/4-scorecard.jpg) |
 
 ## Play
 
@@ -47,18 +47,20 @@ teams at every level. Your first end is coached step by step
 (aim → weight → sweep), with situational hints after that.
 
 **The controls adapt to your device.** A coarse pointer (touch) gets
-big on-screen buttons; a desktop gets a keyboard bar along the bottom
-instead, and hybrid machines switch with whichever you use first —
-touch, mouse or keys. No mode to pick.
+big on-screen buttons; a desktop plays from the keyboard instead,
+with the key hints taught inside the first-end coaching card rather
+than parked over the ice. Hybrid machines switch with whichever you
+use first — touch, mouse or keys. No mode to pick.
 
 ### Desktop (keyboard)
 
 Press `ENTER` twice from the language screen — confirm the
 pre-selected language, then start the match — and you are on the ice
 without touching the mouse (arrow keys change the language and the
-opposition on those screens). A key bar stays along the bottom during
-play: `←→` aim · `1/2/3` shot call · `Q/E` turn · `SPACE` lock and
-throw · `S` sweep · `R` restart · `P` pause.
+opposition on those screens). The coaching card carries the keys
+while you learn — `←→` aim · `1/2/3` shot call · `Q/E` turn ·
+`SPACE` lock and throw · `S` sweep · `R` restart · `P` pause — and
+`H` brings them back any time.
 
 Direction and weight are locked in two steps, arcade style: aim with
 `←`/`→` (or `A`/`D`, hold to repeat) or click the ice, then press
