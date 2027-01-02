@@ -54,20 +54,30 @@ export const TEAMS = [
 // Shot presets only mark a suggested weight band on the power meter;
 // the player is always free to throw any weight.
 export const SHOT_PRESETS = [
-  { key: '1', name: 'GUARD', power: 0.30, note: 'covers the house' },
+  { key: '1', name: 'GUARD', power: 0.315, note: 'covers the house' },
   { key: '2', name: 'DRAW', power: 0.37, note: 'weight to the tee' },
   { key: '3', name: 'TAKEOUT', power: 0.80, note: 'hit and stay' },
 ];
 
 export const PHYSICS = {
-  // Pixels per second squared of plain ice friction.
-  friction: 54,
-  // Sweeping multiplies friction by this while the brushes are working.
-  sweepFrictionFactor: 0.62,
-  // Lateral curl acceleration at full turn, scaled up as a stone slows.
-  curl: 3.4,
-  sweepCurlFactor: 0.45,
-  restitution: 0.93,
+  // Ice friction is not constant: measured stones glide early and die
+  // late, fitted by mu(v) ~ v^-1/2 (Jensen & Shegelski; Murata 2022).
+  // friction is the deceleration at frictionRefSpeed; the factor is
+  // clamped so the model stays sane at release and at rest.
+  friction: 62,
+  frictionRefSpeed: 180,
+  // Sweeping warms the pebble and cuts friction by roughly 7-14% in
+  // measurements (Sonobe et al., Sports Engineering 2024), carrying a
+  // draw a few feet, not metres. Curl falls about 28% when swept the
+  // whole way (Taylor 1971), and the effect fades at high speed.
+  sweepFrictionFactor: 0.92,
+  sweepCurlFactor: 0.72,
+  sweepFadeSpeed: 260,
+  // Lateral curl as a share of the friction deceleration. Most of the
+  // break comes in the last third, as the stone slows.
+  curlShare: 0.105,
+  // Granite on granite is lively but not a billiard ball.
+  restitution: 0.90,
   stopSpeed: 4.5,
   minThrowSpeed: 170,
   maxThrowSpeed: 560,

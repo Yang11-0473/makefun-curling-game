@@ -3,7 +3,7 @@
 // physics, AI, renderer and synth audio modules.
 
 import { DIFFICULTIES, ENDS_IN_MATCH, HOUSE, SHEET, SHOT_PRESETS, STONES_PER_TEAM, TEAMS, VIEW, powerToSpeed } from './config.js';
-import { anyMoving, cloneStone, makeStone, scoreEnd, stepStones, stoneSpeed } from './physics.js';
+import { anyMoving, cloneStone, makeStone, scoreEnd, stepStones, stoneSpeed, stoppingDistance } from './physics.js';
 import { chooseAiShot } from './ai.js';
 import { difficultyButtonRect, drawScene, iconButtonRect, playButtonRect, presetButtonRect } from './render.js';
 import { RinkAudio } from './audio.js';
@@ -569,7 +569,7 @@ function updateSliding(dt) {
     // North End sweepers work only when the stone is dying short of the
     // house: estimated stopping point short of the tee, never on takeouts.
     const speed = stoneSpeed(stone);
-    const stoppingX = stone.x + (speed * speed) / (2 * 54);
+    const stoppingX = stone.x + stoppingDistance(speed);
     state.sweeping = speed > 40 && speed < 190 && stoppingX < SHEET.teeX - 30 &&
       state.aiShot && state.aiShot.label !== 'takeout';
     state.sweepIntensity += ((state.sweeping ? 0.85 : 0) - state.sweepIntensity) * Math.min(1, dt * 9);
@@ -578,7 +578,7 @@ function updateSliding(dt) {
   const events = [];
   const steps = state.fastForward ? 4 : 1;
   for (let i = 0; i < steps; i++) {
-    stepStones(state.stones, dt, state.sweeping, events);
+    stepStones(state.stones, dt, state.sweeping ? state.sweepIntensity : 0, events);
   }
   // Record stone positions for a possible slow-motion replay.
   if (state.recording) {
@@ -630,11 +630,13 @@ function updateSliding(dt) {
 
   state.brushCooldown = (state.brushCooldown || 0) - dt;
   if (state.sweeping && stone && !stone.out && state.brushCooldown <= 0) {
-    state.brushCooldown = 0.055;
+    state.brushCooldown = 0.14; // ~3.5 strokes a second, elite tempo
     const speed = stoneSpeed(stone) || 1;
+    state.brushSide = -(state.brushSide || 1);
+    const side = state.brushSide * 13;
     state.brushMarks.push({
-      x: stone.x + (stone.vx / speed) * 44,
-      y: stone.y + (stone.vy / speed) * 44,
+      x: stone.x + (stone.vx / speed) * 44 - (stone.vy / speed) * side,
+      y: stone.y + (stone.vy / speed) * 44 + (stone.vx / speed) * side,
       angle: Math.atan2(stone.vy, stone.vx),
       life: 1,
     });

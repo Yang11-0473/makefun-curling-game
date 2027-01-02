@@ -163,7 +163,10 @@ export class RinkAudio {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     const rumble = this.muted ? 0 : Math.min(0.16, speed / 2600);
-    const brush = this.muted || !sweeping ? 0 : 0.025 + 0.05 * Math.min(1, sweepIntensity);
+    // Brush gain pulses at stroke tempo so sound and marks move together.
+    const stroke = 0.72 + 0.28 * Math.sin(t * Math.PI * 2 * 3.5);
+    const brush = this.muted || !sweeping ? 0
+      : (0.025 + 0.05 * Math.min(1, sweepIntensity)) * stroke;
     this.rumbleGain.gain.setTargetAtTime(rumble, t, 0.08);
     this.brushGain.gain.setTargetAtTime(brush, t, 0.05);
   }

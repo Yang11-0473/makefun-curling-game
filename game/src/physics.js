@@ -39,9 +39,34 @@ export function inHouse(stone) {
   return !stone.out && distanceToButton(stone) <= HOUSE.rings[0] + STONE_RADIUS * 0.35;
 }
 
-// One fixed physics step. `sweeping` is true while brushes work the ice in
-// front of the travelling stone: less friction, straighter line.
+// Pebble is sprayed on by hand, so no two patches grip identically.
+// A deterministic hash of the patch gives +-1.5% friction variation:
+// the same ice for player, AI simulation and replays, every run.
+function pebbleFactor(x, y) {
+  const gx = Math.floor(x / 90);
+  const gy = Math.floor(y / 90);
+  let h = (gx * 374761393 + gy * 668265263) >>> 0;
+  h = ((h ^ (h >> 13)) * 1274126177) >>> 0;
+  return 1 + (((h ^ (h >> 16)) % 1000) / 1000 - 0.5) * 0.03;
+}
+
+// Deceleration at a given speed: mu rises as the stone slows, so it
+// holds its line early and dies quickly at the end.
+export function frictionAt(speed, x = 0, y = 0) {
+  const factor = clamp(Math.sqrt(PHYSICS.frictionRefSpeed / Math.max(speed, 25)), 0.6, 2.4);
+  return PHYSICS.friction * factor * pebbleFactor(x, y);
+}
+
+// Rough stopping distance from a speed, for AI sweeping judgement.
+export function stoppingDistance(speed) {
+  return (0.4 * Math.pow(speed, 2.5)) /
+    (PHYSICS.friction * Math.sqrt(PHYSICS.frictionRefSpeed));
+}
+
+// One fixed physics step. `sweeping` is brush intensity 0..1 (true
+// counts as full): less friction, straighter line, fading at speed.
 export function stepStones(stones, dt, sweeping, events) {
+  const sweep = sweeping === true ? 1 : clamp(sweeping || 0, 0, 1);
   for (const stone of stones) {
     if (stone.out || !stone.moving) continue;
     const speed = stoneSpeed(stone);
@@ -53,15 +78,23 @@ export function stepStones(stones, dt, sweeping, events) {
     const ux = stone.vx / speed;
     const uy = stone.vy / speed;
 
-    // Curl: a turning stone bends sideways, more sharply as it slows down.
-    const slowBoost = Math.max(0.35, Math.min(1.6, 150 / Math.max(speed, 60)));
-    const curlAccel = stone.spin * PHYSICS.curl * slowBoost *
-      (sweeping ? PHYSICS.sweepCurlFactor : 1);
+    // Sweeping only bites once the stone has slowed enough for the
+    // warmed pebble to matter; at takeout weight it does almost nothing.
+    const sweepEffect = sweep * clamp(PHYSICS.sweepFadeSpeed / Math.max(speed, 1), 0, 1);
+    const friction = frictionAt(speed, stone.x, stone.y) *
+      (1 - sweepEffect * (1 - PHYSICS.sweepFrictionFactor));
+
+    // Curl: same direction as the turn, weakly dependent on how fast
+    // the handle turns (double the rotation is not double the bend),
+    // and loaded into the last third as friction rises.
+    const spinFactor = Math.sign(stone.spin) * (0.45 + 0.55 * Math.abs(stone.spin));
+    const lateBoost = clamp(150 / Math.max(speed, 55), 0.3, 1.9);
+    const curlAccel = spinFactor * friction * PHYSICS.curlShare * lateBoost *
+      (1 - sweepEffect * (1 - PHYSICS.sweepCurlFactor));
     stone.vx += -uy * curlAccel * dt;
     stone.vy += ux * curlAccel * dt;
 
     // Friction always opposes travel and can stop the stone outright.
-    const friction = PHYSICS.friction * (sweeping ? PHYSICS.sweepFrictionFactor : 1);
     const newSpeed = Math.max(0, stoneSpeed(stone) - friction * dt);
     if (newSpeed <= PHYSICS.stopSpeed && speed < 60) {
       stone.vx = 0;
@@ -75,7 +108,8 @@ export function stepStones(stones, dt, sweeping, events) {
 
     stone.x += stone.vx * dt;
     stone.y += stone.vy * dt;
-    stone.angle += stone.spin * dt * 1.7;
+    stone.angle += stone.spin * dt * 1.9;
+    stone.spin *= Math.max(0, 1 - dt * 0.012);
 
     if (stone.trail.length === 0 ||
         Math.hypot(stone.x - stone.trail[stone.trail.length - 1].x,
