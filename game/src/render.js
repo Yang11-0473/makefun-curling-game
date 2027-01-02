@@ -16,17 +16,19 @@ const FONT = '"Avenir Next", "Segoe UI", system-ui, sans-serif';
 const SERIF = 'Georgia, "Times New Roman", serif';
 // Club-night palette: ice, ink, paper, wood, muted handle colours.
 const INK = '#1d2421';
-const PAPER = '#efe9da';
+// Card paper follows the house lights: cream at night, near-white
+// mint, plain white in daylight. Set per frame in drawScene.
+let PAPER = '#efe9da';
 const WOOD = '#8a6a4a';
 
-// Two house lights. Night is the club after six: dark boards, paper
-// type. Daylight is the same rink at a morning practice: pale surround,
-// ink type. The ice, house paint and stones do not change — only the
-// furniture around them. Mint sits between: pale green surround,
-// deep-teal type. Chosen in Settings, night by default.
+// Three house lights. Night is the club after six: dark boards, paper
+// type. Mint is a pale wash of green with deep-teal type. Daylight is
+// white — surround, boards and panels — with ink type. The ice, house
+// paint and stones do not change, only the furniture around them.
+// Chosen in Settings, night by default.
 const THEMES = {
   dark: {
-    surround: '#171d1a', boards: '#26302b', ice: '#e9ebe4',
+    surround: '#171d1a', boards: '#26302b', ice: '#e9ebe4', paper: '#efe9da', paperRgb: '239,233,218',
     sponsorA: '#232b27', sponsorB: '#20271f',
     chromeInk: '#e6e2d6', accent: '#a9c4d8',
     bar: (a) => `rgba(20,25,22,${a})`,
@@ -37,25 +39,27 @@ const THEMES = {
     teamText: (team) => team.light,
   },
   mint: {
-    surround: '#d7ecdd', boards: '#8fc7a8', ice: '#eef7f0',
-    sponsorA: '#b7dec6', sponsorB: '#a5d4b8',
-    chromeInk: '#17352a', accent: '#12805c',
-    bar: (a) => `rgba(242,250,245,${a})`,
-    panel: (a) => `rgba(236,248,240,${a})`,
+    surround: '#e8f5ec', boards: '#bfe3cc', ice: '#f2faf4',
+    paper: '#f7fcf8', paperRgb: '247,252,248',
+    sponsorA: '#d8f0df', sponsorB: '#cbe9d5',
+    chromeInk: '#17352a', accent: '#0f7a55',
+    bar: (a) => `rgba(250,253,251,${a})`,
+    panel: (a) => `rgba(246,252,248,${a})`,
     text: (a) => `rgba(23,53,42,${a})`,
-    stroke: (a) => `rgba(18,128,92,${a})`,
-    dim: (a) => `rgba(52,94,72,${a * 0.55})`,
+    stroke: (a) => `rgba(15,122,85,${a})`,
+    dim: (a) => `rgba(70,110,88,${a * 0.45})`,
     teamText: (team) => team.colour,
   },
   light: {
-    surround: '#d9d2bf', boards: '#a89a7d', ice: '#f0f1ea',
-    sponsorA: '#c9bfa4', sponsorB: '#bfb294',
-    chromeInk: '#1d2421', accent: '#2e5f8a',
-    bar: (a) => `rgba(244,240,230,${a})`,
-    panel: (a) => `rgba(240,236,224,${a})`,
-    text: (a) => `rgba(29,36,33,${a})`,
-    stroke: (a) => `rgba(29,64,94,${a})`,
-    dim: (a) => `rgba(84,76,58,${a * 0.62})`,
+    surround: '#f5f7f6', boards: '#dde4e1', ice: '#f4f6f4',
+    paper: '#ffffff', paperRgb: '255,255,255',
+    sponsorA: '#eef1f0', sponsorB: '#e4e9e7',
+    chromeInk: '#1c2420', accent: '#2e5f8a',
+    bar: (a) => `rgba(255,255,255,${a})`,
+    panel: (a) => `rgba(255,255,255,${a})`,
+    text: (a) => `rgba(28,36,32,${a})`,
+    stroke: (a) => `rgba(46,95,138,${a})`,
+    dim: (a) => `rgba(80,92,86,${a * 0.5})`,
     teamText: (team) => team.colour,
   },
 };
@@ -71,7 +75,7 @@ export function actionButtonRect() {
   return { x: 1006, y: 496, w: 238, h: 66 };
 }
 
-// Turn toggle for touch (Q/E on a keyboard).
+// Turn toggle for touch (Shift tap on a keyboard).
 export function turnButtonRect() {
   return { x: 52, y: 440, w: 216, h: 56 };
 }
@@ -522,7 +526,7 @@ function drawSettings(ctx, state) {
     null, // appearance, drawn above
     [tr(state, 'setSound'), tr(state, state.muted ? 'off' : 'on')],
     [tr(state, 'setVoice'), tr(state, state.voiceOn ? 'on' : 'off')],
-    [tr(state, state.paused ? 'setResume' : 'setPause'), state.phase === 'menu' ? '—' : 'P'],
+    [tr(state, state.paused ? 'setResume' : 'setPause'), state.phase === 'menu' ? '—' : 'Esc'],
     [tr(state, 'rules'), 'H'],
     [tr(state, 'setLang'), langName],
   ];
@@ -1237,7 +1241,7 @@ function drawMenu(ctx, state, time = 0) {
     ctx.font = `600 15px ${FONT}`;
     ctx.fillText(tr(state, `diff${i}`), rect.x + rect.w / 2, rect.y + 25);
     ctx.font = `italic 500 12px ${SERIF}`;
-    ctx.fillStyle = active ? 'rgba(239,233,218,0.75)' : 'rgba(29,36,33,0.62)';
+    ctx.fillStyle = active ? `rgba(${P.paperRgb},0.75)` : 'rgba(29,36,33,0.62)';
     ctx.fillText(tr(state, `diff${i}Note`), rect.x + rect.w / 2, rect.y + 45);
   });
 
@@ -1379,7 +1383,7 @@ function drawCoach(ctx, state) {
   ctx.fillStyle = 'rgba(20,25,22,0.18)';
   roundedRect(ctx, x + 3, y + 4, w, h, 6);
   ctx.fill();
-  ctx.fillStyle = 'rgba(239,233,218,0.96)';
+  ctx.fillStyle = `rgba(${P.paperRgb},0.96)`;
   roundedRect(ctx, x, y, w, h, 6);
   ctx.fill();
   ctx.strokeStyle = 'rgba(29,36,33,0.4)';
@@ -1466,6 +1470,7 @@ function drawRestartButton(ctx, state) {
 
 export function drawScene(ctx, state, time) {
   P = THEMES[state.theme] || THEMES.dark;
+  PAPER = P.paper;
   ctx.clearRect(0, 0, VIEW.width, VIEW.height);
   ctx.fillStyle = P.surround;
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);

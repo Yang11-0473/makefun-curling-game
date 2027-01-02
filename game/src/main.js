@@ -51,6 +51,8 @@ const state = {
   paused: false,
   showHelp: false,
   showSettings: false,
+  settingsPause: false, // Settings opened over live play: closing resumes
+  shiftSweep: false, // Shift pressed during sliding (never carried over delivery)
   theme: (() => { try { const t = localStorage.getItem('aurora-theme'); return ['mint', 'light'].includes(t) ? t : 'dark'; } catch { return 'dark'; } })(),
   lang: detectLang(),
   showLang: true, // first screen: language, then rules/coaching
@@ -76,7 +78,7 @@ const state = {
   // Broadcast package state: commentary strap, director camera, replay.
   commentary: null,
   voiceOn: false,
-  ambienceOn: true,
+  reactionsOn: true,
   difficultyName: 'CLUB NIGHT',
   camera: { x: 640, y: 350, zoom: 1 },
   // Broadcast bars: 1 = expanded (cover / scorecard), 0 = slim strips
@@ -88,7 +90,7 @@ const state = {
   mouse: { x: 1032, y: 350, down: false, wiggle: 0, lastX: 0, lastDirection: 0 },
   keys: new Set(),
   // Device-adaptive controls: coarse pointer = touch (big buttons),
-  // otherwise desktop (keyboard + resident key strip, no big buttons).
+  // otherwise desktop (left-hand keyboard cluster, no big buttons).
   // Re-detected from the first real input, so hybrid laptops settle
   // on whichever the player actually uses.
   inputMode: (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
@@ -105,6 +107,25 @@ function applyTheme() {
 }
 applyTheme();
 
+// Settings pauses live play; closing it resumes — unless the player
+// had already paused by hand, in which case that pause stands.
+function openSettings() {
+  if (state.showSettings) return;
+  state.showSettings = true;
+  if (state.phase !== 'menu' && !state.paused) {
+    state.paused = true;
+    state.settingsPause = true;
+  }
+}
+function closeSettings() {
+  if (!state.showSettings) return;
+  state.showSettings = false;
+  if (state.settingsPause) {
+    state.paused = false;
+    state.settingsPause = false;
+  }
+}
+
 // Put a commentary line on the lower-third strap, tinted by team.
 function say(event, tagKey, vars = {}, ttl = 4.2, team = null, tagVars = {}) {
   const line = booth.say(event, tagKey, tagVars, vars, ttl, state.lang);
@@ -120,12 +141,15 @@ function resetMatch() {
   state.scores = [0, 0];
   state.endScores = [];
   state.paused = false;
+  state.showSettings = false;
+  state.settingsPause = false;
+  state.shiftSweep = false;
   state.tutorialStep = 0;
   state.difficultyName = DIFFICULTIES[state.difficulty].name;
   state.replay.active = false;
   state.hammer = Math.random() < 0.5 ? 0 : 1;
   audio.ensureStarted();
-  audio.sting();
+  audio.setScene('match');
   audio.cheer(0.45, 1.6);
   startEnd();
   say('matchStart', 'tagMatchStart', {}, 5);
@@ -145,6 +169,7 @@ function startEnd() {
 }
 
 function beginTurn() {
+  audio.setScene('match');
   const team = state.turnTeam;
   const stone = makeStone(team, SHEET.hackX, SHEET.centreY);
   stone.number = state.thrown[team] + 1; // club stones are numbered 1-8
@@ -260,6 +285,8 @@ function deliver(angle, power, spin) {
   state.travellingStone = stone;
   state.currentStone = null;
   state.phase = 'sliding';
+  state.shiftSweep = false;
+  state.mouse.wiggle = 0; // pre-delivery mouse work must not sweep
   state.power = 0;
   state.aimPath = [];
   // Director records every shot so a big hit can be replayed in slow-mo.
@@ -272,7 +299,6 @@ function deliver(angle, power, spin) {
   };
   audio.ensureStarted();
   audio.release();
-  audio.setCrowd(0.12); // arena holds its breath for the delivery
   const called = TEAMS[stone.team].human
     ? SHOT_PRESETS[state.preset].power : (state.aiShot ? state.aiShot.power : power);
   const verdict = power < called - 0.055 ? 'deliverLight'
@@ -339,6 +365,7 @@ function evaluateShot() {
     state.replay = {
       active: true, age: 0, duration: 2.7, frames, focusIndex,
     };
+    audio.setScene('replay');
     state.phase = 'replay';
     say('replay', 'tagReplay', {}, 2.6, stats.team);
     return true;
@@ -377,7 +404,6 @@ function finishEnd() {
   if (matchOverEarly) {
     say('matchEnd', 'tagMatchEnd', {}, 6);
     audio.cheer(1, 3.4);
-    audio.sting();
   } else if (result.team >= 0) {
     const steal = result.team !== hammerBefore;
     const event = steal ? 'steal'
@@ -404,6 +430,9 @@ function finishEnd() {
   state.banner = { title, lines, team: result.team, points: result.points };
   state.bannerAge = 0;
   state.phase = matchOver ? 'over' : 'banner';
+  audio.setScene(state.phase, {
+    playerScored: matchOver ? state.scores[0] > state.scores[1] : result.team === 0,
+  });
   state.headline = title;
   state.instruction = { key: matchOver ? 'inRematch' : 'inContinue' };
   state.coach = null;
@@ -463,7 +492,7 @@ canvas.addEventListener('pointerdown', (event) => {
   // One corner button: Settings holds sound, voice, pause, rules,
   // language and the house lights.
   if (inside(point, settingsButtonRect())) {
-    state.showSettings = !state.showSettings;
+    if (state.showSettings) closeSettings(); else openSettings();
     audio.uiClick();
     return;
   }
@@ -476,10 +505,13 @@ canvas.addEventListener('pointerdown', (event) => {
       state.voiceOn = booth.setVoice(!state.voiceOn);
       state.instruction = { key: state.voiceOn ? 'voiceOn' : 'voiceOff' };
     } else if (inside(point, settingsRowRect(3))) {
-      if (state.phase !== 'menu') { state.paused = !state.paused; state.showSettings = false; }
-    } else if (inside(point, settingsRowRect(4))) { state.showSettings = false; state.showHelp = true; }
-    else if (inside(point, settingsRowRect(5))) { state.showSettings = false; state.showLang = true; }
-    else if (inside(point, settingsCloseRect()) || !inside(point, settingsCardRect())) state.showSettings = false;
+      if (state.phase !== 'menu') {
+        if (state.paused) { state.paused = false; state.settingsPause = false; state.showSettings = false; }
+        else { state.paused = true; state.showSettings = false; }
+      }
+    } else if (inside(point, settingsRowRect(4))) { closeSettings(); state.showHelp = true; }
+    else if (inside(point, settingsRowRect(5))) { closeSettings(); state.showLang = true; }
+    else if (inside(point, settingsCloseRect()) || !inside(point, settingsCardRect())) closeSettings();
     audio.uiClick();
     return;
   }
@@ -609,9 +641,49 @@ window.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
   if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) event.preventDefault();
   state.inputMode = 'desktop';
-  if (event.repeat && !['arrowleft', 'arrowright', 'a', 'd'].includes(key)) return;
-  state.keys.add(key);
+  // Left-hand cluster: A/D aim, W cycles the shot call, Shift turns
+  // the handle before delivery and sweeps while the stone runs,
+  // SPACE locks then charges, Esc is pause/settings, L language.
+  // No key repeat at all: A/D aiming is continuous in the frame
+  // loop while held, and Shift must never toggle twice per press.
+  if (event.repeat) return;
   audio.ensureStarted();
+
+  if (key === 'escape') {
+    // One popup at a time: Esc closes whatever is open first, and
+    // only opens Settings (pausing play) when nothing is up.
+    if (state.showSettings) closeSettings();
+    else if (state.showHelp) state.showHelp = false;
+    else if (state.showLang) state.showLang = false;
+    else if (state.paused) state.paused = false;
+    else openSettings();
+    return;
+  }
+  if (state.showSettings) {
+    if (key === 'o') closeSettings();
+    else if (key === 'm') { state.muted = audio.toggleMute(); }
+    else if (key === 'v') { state.voiceOn = booth.setVoice(!state.voiceOn); }
+    return;
+  }
+  if (key === 'shift') {
+    // Phase-separated: a tap while aiming flips the turn; holding
+    // it while your stone slides sweeps. A Shift already held at
+    // delivery does not sweep — release and press again on the run,
+    // so setting the turn can never sweep by accident.
+    const already = state.keys.has('ShiftLeft') || state.keys.has('ShiftRight');
+    state.keys.add(event.code);
+    if (!already && !state.paused && !state.showHelp && !state.showLang) {
+      if (state.phase === 'aim') {
+        state.spin = state.spin < 0 ? 0.75 : -0.75;
+        refreshAimPath(SHOT_PRESETS[state.preset].power);
+        audio.uiClick();
+      } else if (state.phase === 'sliding') {
+        state.shiftSweep = true;
+      }
+    }
+    return;
+  }
+  state.keys.add(key);
 
   if (key === 'm') {
     state.muted = audio.toggleMute();
@@ -624,8 +696,8 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   if (key === 'b') {
-    state.ambienceOn = audio.toggleAmbience();
-    state.instruction = { key: state.ambienceOn ? 'ambOn' : 'ambOff' };
+    state.reactionsOn = audio.toggleReactions();
+    state.instruction = { key: state.reactionsOn ? 'ambOn' : 'ambOff' };
     return;
   }
   if (state.phase === 'replay' && (key === ' ' || key === 'enter')) {
@@ -633,17 +705,17 @@ window.addEventListener('keydown', (event) => {
     finishStone();
     return;
   }
-  if (key === 'l') {
+  if (key === 'l' && !state.showHelp) {
     state.showLang = !state.showLang;
     return;
   }
   if (state.showLang) {
-    // Instant play: ENTER accepts the pre-selected language, arrows
-    // move the selection — no mouse needed to get on the ice.
+    // Instant play: ENTER accepts the pre-selected language, A/D or
+    // arrows move the selection — no mouse needed to get on the ice.
     const idx = LANGS.findIndex((l) => l.code === state.lang);
-    if (key === 'arrowright' || key === 'arrowdown') {
+    if (key === 'arrowright' || key === 'arrowdown' || key === 'd') {
       state.lang = LANGS[(idx + 1) % LANGS.length].code;
-    } else if (key === 'arrowleft' || key === 'arrowup') {
+    } else if (key === 'arrowleft' || key === 'arrowup' || key === 'a') {
       state.lang = LANGS[(idx + LANGS.length - 1) % LANGS.length].code;
     } else if (key === 'enter' || key === ' ') {
       state.showLang = false;
@@ -651,14 +723,13 @@ window.addEventListener('keydown', (event) => {
     }
     return;
   }
-  if (key === 'o') { state.showSettings = !state.showSettings; return; }
-  if (key === 'escape' && state.showSettings) { state.showSettings = false; return; }
-  if (key === 'h' || key === '?') {
+  if (key === 'o') { openSettings(); return; }
+  if (key === 'h') { // not '?': that needs Shift, which turns/sweeps
     state.showHelp = !state.showHelp;
     return;
   }
   if (state.showHelp) { state.showHelp = false; return; }
-  if (key === 'p' || key === 'escape') {
+  if (key === 'p') {
     if (state.phase !== 'menu') state.paused = !state.paused;
     return;
   }
@@ -672,8 +743,8 @@ window.addEventListener('keydown', (event) => {
     state.instruction = { key: state.fastForward ? 'ffOn' : 'ffOff' };
     return;
   }
-  if (state.phase === 'menu' && (key === 'arrowleft' || key === 'arrowright')) {
-    const delta = key === 'arrowright' ? 1 : DIFFICULTIES.length - 1;
+  if (state.phase === 'menu' && ['arrowleft', 'arrowright', 'a', 'd'].includes(key)) {
+    const delta = (key === 'arrowright' || key === 'd') ? 1 : DIFFICULTIES.length - 1;
     state.difficulty = (state.difficulty + delta) % DIFFICULTIES.length;
     state.difficultyName = DIFFICULTIES[state.difficulty].name;
     audio.uiClick();
@@ -694,14 +765,13 @@ window.addEventListener('keydown', (event) => {
   }
   if (state.phase !== 'aim' && state.phase !== 'charging') return;
 
-  if (key === '1' || key === '2' || key === '3') {
+  if (key === 'w') {
+    // Cycle the shot call: guard -> draw -> takeout -> guard.
+    state.preset = (state.preset + 1) % SHOT_PRESETS.length;
+    if (state.phase === 'aim') refreshAimPath(SHOT_PRESETS[state.preset].power);
+    audio.uiClick();
+  } else if (key === '1' || key === '2' || key === '3') {
     state.preset = Number(key) - 1;
-    if (state.phase === 'aim') refreshAimPath(SHOT_PRESETS[state.preset].power);
-  } else if (key === 'q') {
-    state.spin = -0.75;
-    if (state.phase === 'aim') refreshAimPath(SHOT_PRESETS[state.preset].power);
-  } else if (key === 'e') {
-    state.spin = 0.75;
     if (state.phase === 'aim') refreshAimPath(SHOT_PRESETS[state.preset].power);
   } else if (key === 'arrowleft' || key === 'a') {
     state.aimAngle = Math.max(-0.20, state.aimAngle - 0.004);
@@ -725,9 +795,19 @@ window.addEventListener('keydown', (event) => {
 window.addEventListener('keyup', (event) => {
   const key = event.key.toLowerCase();
   state.keys.delete(key);
+  state.keys.delete(event.code);
+  if (!state.keys.has('ShiftLeft') && !state.keys.has('ShiftRight')) {
+    state.shiftSweep = false;
+  }
   if (key === ' ' && state.phase === 'charging') {
     deliver(state.aimAngle, state.power, state.spin);
   }
+});
+
+window.addEventListener('blur', () => {
+  state.keys.clear();
+  state.shiftSweep = false;
+  state.sweepButtonHeld = false;
 });
 
 // ---- per-frame update ----------------------------------------------------
@@ -748,12 +828,11 @@ function spawnHitParticles(event) {
 function updateSliding(dt) {
   const stone = state.travellingStone;
   const mine = stone && TEAMS[stone.team].human;
-  state.mouse.wiggle = Math.max(0, state.mouse.wiggle - dt * 1.7);
   if (mine) {
-    state.sweeping = state.keys.has('s') || state.sweepButtonHeld || state.mouse.wiggle > 0.22;
-    // Sweep strength follows how hard the mouse works; holding S is steady.
+    state.sweeping = state.shiftSweep || state.sweepButtonHeld || state.mouse.wiggle > 0.22;
+    // Sweep strength follows how hard the mouse works; holding Shift is steady.
     const target = state.sweeping
-      ? Math.max(state.keys.has('s') || state.sweepButtonHeld ? 0.9 : 0, Math.min(1, state.mouse.wiggle))
+      ? Math.max(state.shiftSweep || state.sweepButtonHeld ? 0.9 : 0, Math.min(1, state.mouse.wiggle))
       : 0;
     state.sweepIntensity += (target - state.sweepIntensity) * Math.min(1, dt * 9);
   } else if (stone) {
@@ -859,11 +938,7 @@ function updateSliding(dt) {
     audio.setTravel(0, false);
     updateCounting();
     evaluateShot();
-    if (state.phase === 'replay') {
-      // Replay runs, then finishStone advances the turn.
-    } else {
-      audio.setCrowd(0.4);
-    }
+    // Replay runs, then finishStone advances the turn.
   }
 }
 
@@ -878,6 +953,7 @@ function frame(now) {
     return;
   }
   state.bannerAge += dt;
+  state.mouse.wiggle = Math.max(0, state.mouse.wiggle - dt * 1.7);
   const chromeTarget = ['menu', 'banner', 'over'].includes(state.phase) ? 1 : 0;
   state.chrome += (chromeTarget - state.chrome) * Math.min(1, dt * 7);
   if (Math.abs(chromeTarget - state.chrome) < 0.01) state.chrome = chromeTarget;
@@ -903,10 +979,16 @@ function frame(now) {
   state.camera.y += (camTarget.y - state.camera.y) * ease;
   state.camera.zoom += (camTarget.zoom - state.camera.zoom) * ease;
 
-  // Crowd bed follows the broadcast rhythm of the match.
-  if (state.phase === 'menu') audio.setCrowd(0.3);
-  else if (state.phase === 'aim' || state.phase === 'aiAim' || state.phase === 'charging') audio.setCrowd(0.22);
-  else if (state.phase === 'banner' || state.phase === 'over') audio.setCrowd(0.75);
+  // Held A/D (or arrows) walks the line continuously; a tap is the
+  // small step in the key handler, a hold is a smooth sweep.
+  if (state.phase === 'aim' || state.phase === 'charging') {
+    const dir = ((state.keys.has('d') || state.keys.has('arrowright')) ? 1 : 0) -
+      ((state.keys.has('a') || state.keys.has('arrowleft')) ? 1 : 0);
+    if (dir !== 0) {
+      state.aimAngle = Math.max(-0.20, Math.min(0.20, state.aimAngle + dir * 0.13 * dt));
+      if (state.phase === 'aim') refreshAimPath(SHOT_PRESETS[state.preset].power);
+    }
+  }
 
   if (state.phase === 'charging') {
     state.power += state.chargeDirection * dt * 0.52;

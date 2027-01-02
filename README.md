@@ -7,8 +7,9 @@
 Tuesday league, sheet 3. You skip Mill Road (blue handles) against
 North End (red) over four ends, eight stones a side, on ice that was
 pebbled at six and has been scratched up by an evening of league play.
-It runs offline in a browser from static files — no assets, no
-network requests, everything drawn and synthesised in code. The first
+It runs offline in a browser from static files — no network
+requests; the sheet is drawn in code and the sound ships with the
+game as a small recorded audio pack (see below). The first
 screen asks for a language (English, 中文， 日本語， 한국어, Deutsch,
 Français, Español; your browser language is pre-selected, English is
 the default), and the whole interface and commentary follow it.
@@ -56,17 +57,22 @@ use first — touch, mouse or keys. No mode to pick.
 
 Press `ENTER` twice from the language screen — confirm the
 pre-selected language, then start the match — and you are on the ice
-without touching the mouse (arrow keys change the language and the
-opposition on those screens). The coaching card carries the keys
-while you learn — `←→` aim · `1/2/3` shot call · `Q/E` turn ·
-`SPACE` lock and throw · `S` sweep · `R` restart · `P` pause — and
-`H` brings them back any time.
+without touching the mouse (`A`/`D` change the language and the
+opposition on those screens). The whole game sits under one hand:
+`A`/`D` aim · `W` cycles the shot call (guard → draw → takeout) ·
+`Shift` taps the turn before delivery and, held while the stone
+runs, sweeps · `SPACE` locks and throws · `Esc` pause/settings ·
+`L` language. The coaching card carries the keys while you learn,
+and `H` brings them back any time. Arrow keys, `1`/`2`/`3` and
+`ENTER` still work as quiet alternatives.
 
 Direction and weight are locked in two steps, arcade style: aim with
-`←`/`→` (or `A`/`D`, hold to repeat) or click the ice, then press
-`ENTER` or `SPACE` to lock the line (a 🔒 marks it), then hold
+`A`/`D` (hold to repeat) or click the ice, tap `Shift` to flip the
+turn, then press `SPACE` to lock the line (a 🔒 marks it), hold
 `SPACE` to charge and release inside the gold band on the weight
-meter to deliver. The dashed preview is a live physics simulation:
+meter to deliver. While your stone travels, hold `Shift` to sweep
+it farther and straighter — a Shift already held at delivery does
+not sweep, so setting the turn can never sweep by accident. The dashed preview is a live physics simulation:
 it bends with the chosen turn, marks the first predicted contact, and
 shows a ghost stone where yours would rest at the called weight.
 
@@ -84,21 +90,34 @@ shows a ghost stone where yours would rest at the called weight.
   button. Sweeping makes the stone run farther and straighter.
 - On a phone, play in landscape.
 
-Either way: `F` fast-forwards travelling stones, `P` pauses, `R` (or
-the ↻ button, always on screen) restarts the match, `H` shows the
-rules, `M` toggles sound, `L` changes language. Everything else —
+Either way: `Esc` opens Settings and pauses (Esc again closes and
+resumes; over any other card it just closes the card), `F`
+fast-forwards travelling stones, `R` (or the ↻ button, always on
+screen) restarts the match, `H` shows the rules, `M` toggles sound,
+`L` changes language. Everything else —
 sound, spoken commentary, pause, rules, language — lives behind the
 single ⚙ Settings button in the corner, along with the house lights:
-**Night** (dark boards, the default), **Mint** (pale green, deep-teal
-type) or **Daylight** (paper surround, ink type). The ice and stones
+**Night** (dark boards, the default), **Mint** (pale green wash, deep-teal
+type) or **Daylight** (white surround and panels, ink type). The ice and stones
 never change; only the furniture around them does.
 - **Commentary**: broadcast subtitles in your chosen language react to
   light/heavy deliveries, hog-line danger, sweeping, contact, freezes,
   hit-and-rolls, takeouts, steals, forces and last-stone pressure. `V`
   toggles optional spoken commentary via the browser's built-in
-  voices (off by default); `B` toggles the rink ambience — murmur
-  from the warm room, a hush for deliveries, applause for points, all
-  synthesised. Heavy hits cut to a slow-motion replay (click or
+  voices (off by default); `B` toggles the crowd — a low murmur
+  under the match (quieter in the menu), cheers and applause for
+  points, gasps on heavy contact.
+- **Sound**: a recorded pack made for the game and supplied with
+  it, encoded as Opus in `game/audio/` (about 0.6 MB): an opening
+  broadcast ident on the cover, a quiet club-night BGM loop during
+  play that ducks while a stone travels, a recap theme over
+  replays and the scorecard, and a victory stinger when you take
+  an end or the match. Granite slide and brush loops follow the
+  stone (brushes pulsed at the 3.5 Hz stroke tempo), collisions
+  are tiered light/medium/heavy by impact strength, and UI clicks,
+  the gold-band tick and score chimes are all recorded. If a
+  browser cannot decode Opus, every event falls back to the
+  original synthesised sound, so the game is never silent. Heavy hits cut to a slow-motion replay (click or
   `SPACE` to skip).
 
 Eight stones per team per end, teams alternate, and the hammer (last
@@ -132,7 +151,8 @@ collisions use a restitution of 0.90.
 
 ## Layout
 
-- `game/` — the playable game (Canvas 2D, no assets, no network)
+- `game/` — the playable game (Canvas 2D, no network)
+  - `audio/` — recorded music and effects (Opus, supplied with the game)
   - `src/config.js` — sheet dimensions, teams, tuning
   - `src/physics.js` — friction, curl, collisions, scoring
   - `src/ai.js` — the North End skip's shot planning
@@ -140,7 +160,7 @@ collisions use a restitution of 0.90.
     scorebar, ticker, commentary strap, paper scorecard
   - `src/commentary.js` — commentary corpus (29 events × 7 languages)
   - `src/i18n.js` — interface strings in seven languages
-  - `src/audio.js` — synthesised rink sound and crowd
+  - `src/audio.js` — recorded pack playback, scene music, synth fallback
   - `src/main.js` — match flow and input
 - `main.ts` — entry program: copies `game/` and `screenshots/` to the
   output directory and writes `dossier.json` via

@@ -5,20 +5,20 @@
   --frame: #2c3531;
 }
 
-/* Mint house lights: pale green surround, deep-teal type. */
+/* Mint house lights: pale green wash, deep-teal type. */
 :root[data-theme="mint"] {
   color-scheme: light;
-  --surround: #d7ecdd;
+  --surround: #e8f5ec;
   --ink: #17352a;
-  --frame: #8fc7a8;
+  --frame: #bfe3cc;
 }
 
-/* Daylight house lights, chosen in Settings. */
+/* Daylight house lights: white surround and panels, ink type. */
 :root[data-theme="light"] {
   color-scheme: light;
-  --surround: #d9d2bf;
-  --ink: #1d2421;
-  --frame: #a89a7d;
+  --surround: #f5f7f6;
+  --ink: #1c2420;
+  --frame: #dde4e1;
 }
 
 * { box-sizing: border-box; }
