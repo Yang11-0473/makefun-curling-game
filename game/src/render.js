@@ -19,9 +19,51 @@ const INK = '#1d2421';
 const PAPER = '#efe9da';
 const WOOD = '#8a6a4a';
 
+// Two house lights. Night is the club after six: dark boards, paper
+// type. Daylight is the same rink at a morning practice: pale surround,
+// ink type. The ice, house paint and stones do not change — only the
+// furniture around them. Mint sits between: pale green surround,
+// deep-teal type. Chosen in Settings, night by default.
+const THEMES = {
+  dark: {
+    surround: '#171d1a', boards: '#26302b', ice: '#e9ebe4',
+    sponsorA: '#232b27', sponsorB: '#20271f',
+    chromeInk: '#e6e2d6', accent: '#a9c4d8',
+    bar: (a) => `rgba(20,25,22,${a})`,
+    panel: (a) => `rgba(24,30,27,${a})`,
+    text: (a) => `rgba(230,226,214,${a})`,
+    stroke: (a) => `rgba(169,196,216,${a})`,
+    dim: (a) => `rgba(16,20,18,${a})`,
+    teamText: (team) => team.light,
+  },
+  mint: {
+    surround: '#d7ecdd', boards: '#8fc7a8', ice: '#eef7f0',
+    sponsorA: '#b7dec6', sponsorB: '#a5d4b8',
+    chromeInk: '#17352a', accent: '#12805c',
+    bar: (a) => `rgba(242,250,245,${a})`,
+    panel: (a) => `rgba(236,248,240,${a})`,
+    text: (a) => `rgba(23,53,42,${a})`,
+    stroke: (a) => `rgba(18,128,92,${a})`,
+    dim: (a) => `rgba(52,94,72,${a * 0.55})`,
+    teamText: (team) => team.colour,
+  },
+  light: {
+    surround: '#d9d2bf', boards: '#a89a7d', ice: '#f0f1ea',
+    sponsorA: '#c9bfa4', sponsorB: '#bfb294',
+    chromeInk: '#1d2421', accent: '#2e5f8a',
+    bar: (a) => `rgba(244,240,230,${a})`,
+    panel: (a) => `rgba(240,236,224,${a})`,
+    text: (a) => `rgba(29,36,33,${a})`,
+    stroke: (a) => `rgba(29,64,94,${a})`,
+    dim: (a) => `rgba(84,76,58,${a * 0.62})`,
+    teamText: (team) => team.colour,
+  },
+};
+let P = THEMES.dark;
+
 // Shot presets live in the slim bottom strip used during play.
 export function presetButtonRect(index) {
-  return { x: 356 + index * 158, y: 642, w: 146, h: 58 };
+  return { x: 356 + index * 158, y: 641, w: 146, h: 56 };
 }
 
 // The one big button a thumb needs: hold to charge, then hold to sweep.
@@ -37,7 +79,7 @@ export function turnButtonRect() {
 // One-tap restart, always visible during a match (4399 habit: never
 // make the player hunt for a fresh game).
 export function restartButtonRect() {
-  return { x: 178, y: 10, w: 112, h: 42 };
+  return { x: 1080, y: 16, w: 104, h: 32 };
 }
 
 export function rulesButtonRect() {
@@ -58,10 +100,34 @@ export function difficultyButtonRect(index) {
   return { x: VIEW.width / 2 - 270 + index * 186, y: 336, w: 174, h: 58 };
 }
 
-// Corner icons: sound, voice commentary, pause, help. One fixed spot
-// inside both the slim strip and the expanded scorebar.
-export function iconButtonRect(index) {
-  return { x: VIEW.width - 292 + index * 54, y: 10, w: 48, h: 42 };
+// One corner button only: Settings. Sound, voice, pause, rules,
+// language and the house lights all live behind it, so the picture
+// carries no row of icons.
+export function settingsButtonRect() {
+  return { x: VIEW.width - 84, y: 16, w: 48, h: 32 };
+}
+
+// Settings card geometry, shared with the hit-testing in main.js.
+export function settingsCardRect() {
+  return { x: VIEW.width / 2 - 280, y: 84, w: 560, h: 556 };
+}
+
+// Rows: 0 appearance (two halves), 1 sound, 2 voice, 3 pause,
+// 4 rules, 5 language. Close sits under the last row.
+export function settingsRowRect(index) {
+  const card = settingsCardRect();
+  return { x: card.x + 48, y: card.y + 118 + index * 62, w: card.w - 96, h: 50 };
+}
+
+export function themeButtonRect(index) {
+  const row = settingsRowRect(0);
+  const w = (row.w - 16) / 3;
+  return { x: row.x + index * (w + 8), y: row.y, w, h: row.h };
+}
+
+export function settingsCloseRect() {
+  const card = settingsCardRect();
+  return { x: VIEW.width / 2 - 90, y: card.y + card.h - 66, w: 180, h: 44 };
 }
 
 function roundedRect(ctx, x, y, w, h, r) {
@@ -138,10 +204,10 @@ function pebble(ctx) {
 function drawSheet(ctx, time) {
   // Arena surround: plain dark boards, the way a club rink looks from
   // the gallery. Local sponsor boards along the top, painted lettering.
-  ctx.fillStyle = '#171d1a';
+  ctx.fillStyle = P.surround;
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   // Boards and the wooden kick strip at ice level.
-  ctx.fillStyle = '#26302b';
+  ctx.fillStyle = P.boards;
   roundedRect(ctx, SHEET.left - 18, SHEET.top - 18, SHEET.right - SHEET.left + 36, SHEET.bottom - SHEET.top + 36, 6);
   ctx.fill();
   ctx.fillStyle = WOOD;
@@ -153,18 +219,18 @@ function drawSheet(ctx, time) {
   ctx.textAlign = 'center';
   sponsors.forEach((name, i) => {
     const x = 210 + i * 290;
-    ctx.fillStyle = i % 2 ? '#20271f' : '#232b27';
+    ctx.fillStyle = i % 2 ? P.sponsorB : P.sponsorA;
     ctx.fillRect(x - 132, SHEET.top - 17, 264, 15);
-    ctx.strokeStyle = 'rgba(230,226,214,0.18)';
+    ctx.strokeStyle = P.text(0.18);
     ctx.lineWidth = 1;
     ctx.strokeRect(x - 132, SHEET.top - 17, 264, 15);
-    ctx.fillStyle = 'rgba(230,226,214,0.55)';
+    ctx.fillStyle = P.text(0.55);
     ctx.fillText(name, x, SHEET.top - 6);
   });
 
 
   // Ice: flat off-white, slightly grey-green, texture does the work.
-  ctx.fillStyle = '#e9ebe4';
+  ctx.fillStyle = P.ice;
   ctx.fillRect(SHEET.left, SHEET.top, SHEET.right - SHEET.left, SHEET.bottom - SHEET.top);
   pebble(ctx);
 
@@ -397,28 +463,96 @@ function drawTrails(ctx, state) {
   }
 }
 
-function drawIcons(ctx, state) {
-  const glyphs = [
-    state.muted ? '✕' : '♪',
-    state.voiceOn ? 'VO' : 'vo',
-    state.paused ? '▶' : '❚❚',
-    '?',
-    '🌐',
-  ];
-  glyphs.forEach((glyph, i) => {
-    const rect = iconButtonRect(i);
-    ctx.save();
-    ctx.fillStyle = 'rgba(230,226,214,0.07)';
-    roundedRect(ctx, rect.x, rect.y, rect.w, rect.h, 3);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(169,196,216,0.4)';
-    ctx.stroke();
-    ctx.fillStyle = '#e6e2d6';
-    ctx.font = `600 14px ${FONT}`;
-    ctx.textAlign = 'center';
-    ctx.fillText(glyph, rect.x + rect.w / 2, rect.y + 28);
-    ctx.restore();
+// The single corner button. Everything that used to sit in a row of
+// icons — sound, voice, pause, rules, language — is in Settings now.
+function drawSettingsButton(ctx, state) {
+  const rect = settingsButtonRect();
+  ctx.save();
+  ctx.fillStyle = P.text(0.07);
+  roundedRect(ctx, rect.x, rect.y, rect.w, rect.h, 6);
+  ctx.fill();
+  ctx.strokeStyle = P.stroke(0.4);
+  ctx.stroke();
+  ctx.fillStyle = P.chromeInk;
+  ctx.font = `600 17px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillText('⚙', rect.x + rect.w / 2, rect.y + 23);
+  ctx.restore();
+}
+
+// Settings: a paper card like the fixture card. House lights first
+// (night / daylight), then the old corner icons as plain rows.
+function drawSettings(ctx, state) {
+  if (!state.showSettings) return;
+  const card = settingsCardRect();
+  ctx.save();
+  ctx.fillStyle = P.dim(0.62);
+  ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+  ctx.fillStyle = PAPER;
+  ctx.fillRect(card.x, card.y, card.w, card.h);
+  ctx.strokeStyle = 'rgba(29,36,33,0.35)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(card.x, card.y, card.w, card.h);
+  ctx.strokeStyle = 'rgba(29,36,33,0.18)';
+  ctx.strokeRect(card.x + 10, card.y + 10, card.w - 20, card.h - 20);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = INK;
+  ctx.font = `600 26px ${SERIF}`;
+  ctx.fillText(tr(state, 'settings'), VIEW.width / 2, card.y + 56);
+  ctx.font = `600 11.5px ${FONT}`;
+  ctx.fillStyle = 'rgba(29,36,33,0.55)';
+  ctx.fillText(tr(state, 'appearance').toUpperCase(), VIEW.width / 2, card.y + 100);
+
+  // Appearance: night / daylight, ink when chosen.
+  ['themeNight', 'themeMint', 'themeDay'].forEach((key, i) => {
+    const rect = themeButtonRect(i);
+    const active = state.theme === ['dark', 'mint', 'light'][i];
+    ctx.fillStyle = active ? INK : 'rgba(255,255,255,0.35)';
+    ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+    ctx.strokeStyle = 'rgba(29,36,33,0.55)';
+    ctx.strokeRect(rect.x, rect.y, rect.w, rect.h);
+    ctx.fillStyle = active ? PAPER : INK;
+    ctx.font = `600 15px ${FONT}`;
+    ctx.fillText(`${['☾', '✿', '☀'][i]}  ${tr(state, key)}`, rect.x + rect.w / 2, rect.y + 31);
   });
+
+  const langName = (LANGS.find((l) => l.code === state.lang) || LANGS[0]).name;
+  const rows = [
+    null, // appearance, drawn above
+    [tr(state, 'setSound'), tr(state, state.muted ? 'off' : 'on')],
+    [tr(state, 'setVoice'), tr(state, state.voiceOn ? 'on' : 'off')],
+    [tr(state, state.paused ? 'setResume' : 'setPause'), state.phase === 'menu' ? '—' : 'P'],
+    [tr(state, 'rules'), 'H'],
+    [tr(state, 'setLang'), langName],
+  ];
+  rows.forEach((row, i) => {
+    if (!row) return;
+    const rect = settingsRowRect(i);
+    const dimmed = i === 3 && state.phase === 'menu';
+    ctx.globalAlpha = dimmed ? 0.45 : 1;
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+    ctx.strokeStyle = 'rgba(29,36,33,0.55)';
+    ctx.strokeRect(rect.x, rect.y, rect.w, rect.h);
+    ctx.fillStyle = INK;
+    ctx.font = `600 15px ${FONT}`;
+    ctx.textAlign = 'left';
+    ctx.fillText(row[0], rect.x + 18, rect.y + 31);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(29,36,33,0.62)';
+    ctx.fillText(row[1], rect.x + rect.w - 18, rect.y + 31);
+    ctx.globalAlpha = 1;
+  });
+
+  const close = settingsCloseRect();
+  ctx.fillStyle = TEAMS[0].colour;
+  ctx.fillRect(close.x, close.y, close.w, close.h);
+  ctx.fillStyle = '#f2f0e8';
+  ctx.font = `600 15px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillText(tr(state, 'close'), close.x + close.w / 2, close.y + 28);
+  ctx.restore();
 }
 
 // Slim strip while play is live: end, score, hammer and stones left —
@@ -426,10 +560,17 @@ function drawIcons(ctx, state) {
 // are cover/scorecard furniture and leave with the expanded bars.
 function drawSlimBar(ctx, state) {
   ctx.save();
-  ctx.fillStyle = 'rgba(20,25,22,0.97)';
-  ctx.fillRect(36, 12, VIEW.width - 72, 40);
-  ctx.fillStyle = 'rgba(230,226,214,0.35)';
-  ctx.fillRect(36, 51, VIEW.width - 72, 1);
+  ctx.fillStyle = P.bar(0.97);
+  roundedRect(ctx, 36, 10, VIEW.width - 72, 44, 6);
+  ctx.fill();
+  ctx.strokeStyle = P.stroke(0.28);
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  // Hairline dividers: end | stones | score | stones | actions.
+  ctx.strokeStyle = P.text(0.14);
+  for (const x of [330, 952]) {
+    ctx.beginPath(); ctx.moveTo(x, 18); ctx.lineTo(x, 46); ctx.stroke();
+  }
 
   // House in miniature, then the end.
   ctx.save();
@@ -443,44 +584,44 @@ function drawSlimBar(ctx, state) {
   });
   ctx.restore();
   ctx.textAlign = 'left';
-  ctx.fillStyle = PAPER;
+  ctx.fillStyle = P.chromeInk;
   ctx.font = `600 15px ${FONT}`;
-  ctx.fillText(tr(state, 'endOf', { end: Math.min(state.end, ENDS_IN_MATCH), total: ENDS_IN_MATCH }), 82, 38);
+  ctx.fillText(tr(state, 'endOf', { end: Math.min(state.end, ENDS_IN_MATCH), total: ENDS_IN_MATCH }), 82, 37);
 
   // Score centred: names, serif numerals, a hammer dot over the team
   // throwing last, stones remaining as pips flanking the names.
-  const cy = 38;
+  const cy = 37;
   ctx.font = `600 14px ${FONT}`;
-  ctx.fillStyle = TEAMS[0].light;
+  ctx.fillStyle = P.teamText(TEAMS[0]);
   ctx.textAlign = 'right';
   ctx.fillText(TEAMS[0].name, 572, cy);
-  ctx.fillStyle = TEAMS[1].light;
+  ctx.fillStyle = P.teamText(TEAMS[1]);
   ctx.textAlign = 'left';
   ctx.fillText(TEAMS[1].name, 712, cy);
   ctx.font = `600 25px ${SERIF}`;
-  ctx.fillStyle = PAPER;
+  ctx.fillStyle = P.chromeInk;
   ctx.textAlign = 'right';
   ctx.fillText(String(state.scores[0]), 612, cy + 2);
   ctx.textAlign = 'left';
   ctx.fillText(String(state.scores[1]), 652, cy + 2);
   ctx.font = `500 14px ${SERIF}`;
-  ctx.fillStyle = 'rgba(230,226,214,0.55)';
+  ctx.fillStyle = P.text(0.55);
   ctx.textAlign = 'center';
   ctx.fillText('–', 632, cy);
   // Hammer marker: a small filled dot above the hammer team's name.
   const hammerX = state.hammer === 0 ? 540 : 744;
   ctx.fillStyle = '#b08a4f';
   ctx.beginPath();
-  ctx.arc(hammerX, 20, 3.5, 0, Math.PI * 2);
+  ctx.arc(hammerX, 19, 3.5, 0, Math.PI * 2);
   ctx.fill();
   ctx.font = `500 10px ${FONT}`;
-  ctx.fillStyle = 'rgba(230,226,214,0.6)';
-  ctx.fillText(tr(state, 'hammer'), hammerX, 47);
+  ctx.fillStyle = P.text(0.6);
+  ctx.fillText(tr(state, 'hammer'), hammerX, 48);
   for (const team of TEAMS) {
     const remaining = 8 - state.thrown[team.id];
     const startX = team.id === 0 ? 362 : 824;
     for (let i = 0; i < 8; i++) {
-      ctx.fillStyle = i < remaining ? team.colour : 'rgba(230,226,214,0.16)';
+      ctx.fillStyle = i < remaining ? team.colour : P.text(0.16);
       ctx.beginPath();
       ctx.arc(startX + i * 14, 32, 4.5, 0, Math.PI * 2);
       ctx.fill();
@@ -494,10 +635,12 @@ function drawScoreboard(ctx, state, time = 0) {
   // Scorebar: one flat dark strip with a hairline under it. Type stays
   // small; the score is the only number allowed to be larger, and even
   // that is kept to programme size.
-  ctx.fillStyle = 'rgba(20,25,22,0.97)';
-  ctx.fillRect(36, 18, VIEW.width - 72, 92);
-  ctx.fillStyle = 'rgba(230,226,214,0.35)';
-  ctx.fillRect(36, 109, VIEW.width - 72, 1);
+  ctx.fillStyle = P.bar(0.97);
+  roundedRect(ctx, 36, 10, VIEW.width - 72, 100, 6);
+  ctx.fill();
+  ctx.strokeStyle = P.stroke(0.28);
+  ctx.lineWidth = 1;
+  ctx.stroke();
 
   // Club mark: the house in miniature, then the sheet name in serif.
   ctx.save();
@@ -511,53 +654,53 @@ function drawScoreboard(ctx, state, time = 0) {
   });
   ctx.restore();
   ctx.textAlign = 'left';
-  ctx.fillStyle = PAPER;
+  ctx.fillStyle = P.chromeInk;
   ctx.font = `600 19px ${SERIF}`;
   ctx.fillText('Aurora Sheet', 94, 47);
-  ctx.fillStyle = 'rgba(230,226,214,0.62)';
+  ctx.fillStyle = P.text(0.62);
   ctx.font = `500 12px ${FONT}`;
   ctx.fillText(tr(state, 'sheetName'), 94, 66);
 
   // Live marker: a small red square and the word, nothing pulsing.
   const liveOn = state.phase !== 'menu';
-  ctx.fillStyle = liveOn ? '#a83a3a' : 'rgba(230,226,214,0.25)';
+  ctx.fillStyle = liveOn ? '#a83a3a' : P.text(0.25);
   ctx.fillRect(94, 78, 8, 8);
-  ctx.fillStyle = 'rgba(230,226,214,0.85)';
+  ctx.fillStyle = P.text(0.85);
   ctx.font = `600 12px ${FONT}`;
   ctx.fillText(liveOn ? tr(state, 'live') : tr(state, 'notStarted'), 108, 86);
 
   // End and hammer, centred, quiet.
   ctx.textAlign = 'center';
-  ctx.fillStyle = PAPER;
+  ctx.fillStyle = P.chromeInk;
   ctx.font = `600 15.5px ${FONT}`;
   ctx.fillText(tr(state, 'endOf', { end: Math.min(state.end, ENDS_IN_MATCH), total: ENDS_IN_MATCH }), 452, 52);
   const hammerTeam = TEAMS[state.hammer];
   ctx.font = `500 13px ${FONT}`;
-  ctx.fillStyle = 'rgba(230,226,214,0.7)';
+  ctx.fillStyle = P.text(0.7);
   ctx.fillText(tr(state, 'hammerIs', { team: hammerTeam.name }), 452, 74);
 
   // Score in serif numerals with team names either side.
   ctx.font = `600 15px ${FONT}`;
-  ctx.fillStyle = TEAMS[0].light;
+  ctx.fillStyle = P.teamText(TEAMS[0]);
   ctx.textAlign = 'right';
   ctx.fillText(TEAMS[0].name, 648, 56);
-  ctx.fillStyle = TEAMS[1].light;
+  ctx.fillStyle = P.teamText(TEAMS[1]);
   ctx.textAlign = 'left';
   ctx.fillText(TEAMS[1].name, 778, 56);
   ctx.font = `600 34px ${SERIF}`;
-  ctx.fillStyle = PAPER;
+  ctx.fillStyle = P.chromeInk;
   ctx.textAlign = 'right';
   ctx.fillText(String(state.scores[0]), 700, 64);
   ctx.textAlign = 'left';
   ctx.fillText(String(state.scores[1]), 730, 64);
   ctx.font = `500 16px ${SERIF}`;
-  ctx.fillStyle = 'rgba(230,226,214,0.55)';
+  ctx.fillStyle = P.text(0.55);
   ctx.textAlign = 'center';
   ctx.fillText('–', 715, 60);
 
   // End-by-end line and stones remaining, as small pips.
   ctx.font = `500 12.5px ${FONT}`;
-  ctx.fillStyle = 'rgba(230,226,214,0.68)';
+  ctx.fillStyle = P.text(0.68);
   const endsText = state.endScores.length
     ? state.endScores.map((e, i) => `E${i + 1} ${e[0]}-${e[1]}`).join('   ')
     : 'first end under way';
@@ -568,10 +711,10 @@ function drawScoreboard(ctx, state, time = 0) {
     const startX = team.id === 0 ? 94 : 872;
     ctx.textAlign = 'left';
     ctx.font = `500 11px ${FONT}`;
-    ctx.fillStyle = 'rgba(230,226,214,0.55)';
+    ctx.fillStyle = P.text(0.55);
     if (team.id === 0) ctx.fillText('', startX, 100);
     for (let i = 0; i < 8; i++) {
-      ctx.fillStyle = i < remaining ? team.colour : 'rgba(230,226,214,0.16)';
+      ctx.fillStyle = i < remaining ? team.colour : P.text(0.16);
       ctx.beginPath();
       ctx.arc(startX + i * 17 + 6, 98, 5.5, 0, Math.PI * 2);
       ctx.fill();
@@ -584,7 +727,7 @@ function drawScoreboard(ctx, state, time = 0) {
 // the strip every sports channel runs along the bottom of the picture.
 function drawTicker(ctx, state, time) {
   ctx.save();
-  ctx.fillStyle = 'rgba(20,25,22,0.96)';
+  ctx.fillStyle = P.bar(0.96);
   ctx.fillRect(36, 576, VIEW.width - 72, 20);
   ctx.fillStyle = '#a83a3a';
   ctx.fillRect(36, 576, 152, 20);
@@ -601,7 +744,7 @@ function drawTicker(ctx, state, time) {
   ctx.beginPath();
   ctx.rect(188, 576, VIEW.width - 72 - 152, 20);
   ctx.clip();
-  ctx.fillStyle = 'rgba(234,246,255,0.92)';
+  ctx.fillStyle = P.text(0.92);
   ctx.textAlign = 'left';
   for (let x = 194 - offset; x < VIEW.width - 36; x += width) {
     ctx.fillText(text, x, 591);
@@ -622,16 +765,16 @@ function drawLowerThird(ctx, state) {
   const w = 620;
   ctx.save();
   ctx.globalAlpha = Math.min(ease, fadeOut);
-  ctx.fillStyle = 'rgba(20,25,22,0.94)';
-  roundedRect(ctx, x, y, w, 76, 3);
+  ctx.fillStyle = P.bar(0.94);
+  roundedRect(ctx, x, y, w, 76, 6);
   ctx.fill();
   ctx.fillStyle = item.accent || '#b08a4f';
   ctx.fillRect(x, y, 8, 76);
-  ctx.fillStyle = 'rgba(230,226,214,0.65)';
+  ctx.fillStyle = P.text(0.65);
   ctx.font = `600 11.5px ${FONT}`;
   ctx.textAlign = 'left';
   ctx.fillText(tr(state, item.tagKey, item.tagVars).toUpperCase(), x + 18, y + 21);
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = P.chromeInk;
   ctx.font = `600 16.5px ${FONT}`;
   wrapText(ctx, item.text, x + 18, y + 47, w - 36, 21, 2);
   ctx.restore();
@@ -680,7 +823,7 @@ function drawReplay(ctx, state) {
     }
   }
   // REPLAY bug, top-right under the scorebug.
-  ctx.fillStyle = 'rgba(20,25,22,0.92)';
+  ctx.fillStyle = P.bar(0.92);
   roundedRect(ctx, VIEW.width - 236, 62, 200, 48, 3);
   ctx.fill();
   ctx.strokeStyle = '#b08a4f';
@@ -690,7 +833,7 @@ function drawReplay(ctx, state) {
   ctx.font = `600 16px ${FONT}`;
   ctx.textAlign = 'center';
   ctx.fillText(tr(state, 'replay'), VIEW.width - 136, 84);
-  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.fillStyle = P.text(0.85);
   ctx.font = `700 13px ${FONT}`;
   ctx.fillText(tr(state, 'replaySkip'), VIEW.width - 136, 103);
 
@@ -787,40 +930,40 @@ function drawAimGuide(ctx, state) {
 // the weight meter in one row. Keyboard hints live in the help card.
 function drawSlimPanel(ctx, state) {
   ctx.save();
-  ctx.fillStyle = 'rgba(24,30,27,0.95)';
-  roundedRect(ctx, 36, 632, VIEW.width - 72, 78, 3);
+  ctx.fillStyle = P.panel(0.95);
+  roundedRect(ctx, 36, 628, VIEW.width - 72, 82, 6);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(169,196,216,0.35)';
+  ctx.strokeStyle = P.stroke(0.35);
   ctx.stroke();
 
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = P.chromeInk;
   ctx.font = `600 15px ${FONT}`;
   const headlineText = pick(state, state.headline);
   const headline = headlineText.length > 36
     ? `${headlineText.slice(0, 35)}…` : headlineText;
-  ctx.fillText(headline, 54, 662);
-  ctx.fillStyle = 'rgba(230,226,214,0.8)';
+  ctx.fillText(headline, 56, 660);
+  ctx.fillStyle = P.text(0.8);
   ctx.font = `500 12.5px ${FONT}`;
   const instrText = pick(state, state.instruction);
   ctx.font = `500 12.5px ${FONT}`;
-  wrapText(ctx, instrText, 54, 684, 292, 16, 2);
+  wrapText(ctx, instrText, 56, 682, 288, 16, 2);
 
   SHOT_PRESETS.forEach((preset, i) => {
     const rect = presetButtonRect(i);
     const active = state.preset === i && state.phase === 'aim';
-    ctx.fillStyle = active ? '#2e5f8a' : 'rgba(255,255,255,0.10)';
-    roundedRect(ctx, rect.x, rect.y, rect.w, rect.h, 3);
+    ctx.fillStyle = active ? '#2e5f8a' : P.text(0.10);
+    roundedRect(ctx, rect.x, rect.y, rect.w, rect.h, 6);
     ctx.fill();
-    ctx.strokeStyle = active ? '#a9c4d8' : 'rgba(255,255,255,0.25)';
+    ctx.strokeStyle = active ? P.accent : P.text(0.25);
     ctx.lineWidth = active ? 2.5 : 1.2;
     ctx.stroke();
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = active ? '#ffffff' : P.chromeInk;
     ctx.font = `600 14px ${FONT}`;
     ctx.fillText(`${preset.key}  ${tr(state, ['presetGuard', 'presetDraw', 'presetTakeout'][i])}`, rect.x + rect.w / 2, rect.y + 25);
     ctx.font = `500 11.5px ${FONT}`;
-    ctx.fillStyle = 'rgba(255,255,255,0.78)';
+    ctx.fillStyle = active ? 'rgba(255,255,255,0.78)' : P.text(0.78);
     ctx.fillText(tr(state, ['presetGuardNote', 'presetDrawNote', 'presetTakeoutNote'][i]), rect.x + rect.w / 2, rect.y + 44);
   });
 
@@ -830,36 +973,36 @@ function drawSlimPanel(ctx, state) {
   const preset = SHOT_PRESETS[state.preset];
   const inBand = state.phase === 'charging' && Math.abs(state.power - preset.power) <= 0.035;
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = P.chromeInk;
   ctx.font = `600 12px ${FONT}`;
   ctx.fillText(tr(state, 'weight'), meter.x, 656);
   ctx.textAlign = 'right';
   ctx.fillText(state.phase === 'charging' ? `${Math.round(state.power * 100)}%` : tr(state, 'holdCharge'),
     meter.x + meter.w, 656);
-  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillStyle = P.text(0.12);
   roundedRect(ctx, meter.x, meter.y, meter.w, meter.h, 13);
   ctx.fill();
   ctx.fillStyle = inBand ? 'rgba(176,138,79,0.95)' : 'rgba(176,138,79,0.55)';
   const bandX = meter.x + (preset.power - 0.035) * meter.w;
   roundedRect(ctx, bandX, meter.y + 2, 0.07 * meter.w, meter.h - 4, 6);
   ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.fillStyle = P.text(0.45);
   for (let i = 1; i < 4; i++) {
     ctx.fillRect(meter.x + (meter.w / 4) * i - 1, meter.y + 3, 2, meter.h - 6);
   }
   if (state.power > 0) {
-    ctx.fillStyle = state.power > 0.78 ? '#a83a3a' : '#a9c4d8';
+    ctx.fillStyle = state.power > 0.78 ? '#a83a3a' : P.accent;
     roundedRect(ctx, meter.x + 2, meter.y + 2, Math.max(9, state.power * (meter.w - 4)), meter.h - 4, 7);
     ctx.fill();
   }
   ctx.font = `600 12px ${FONT}`;
   ctx.textAlign = 'right';
   if (state.phase === 'sliding') {
-    ctx.fillStyle = state.sweeping ? '#7d9b8a' : 'rgba(169,196,216,0.8)';
+    ctx.fillStyle = state.sweeping ? '#7d9b8a' : P.stroke(0.8);
     ctx.fillText(state.sweeping ? tr(state, 'sweeping') : tr(state, 'sweepHint'), meter.x + meter.w, 702);
   } else {
     const turnText = (state.aimLocked ? '🔒 ' : '') + tr(state, state.spin < 0 ? 'turnIn' : 'turnOut');
-    ctx.fillStyle = state.aimLocked ? '#b08a4f' : '#a9c4d8';
+    ctx.fillStyle = state.aimLocked ? '#b08a4f' : P.accent;
     ctx.fillText(turnText, meter.x + meter.w, 702);
   }
   ctx.restore();
@@ -867,22 +1010,22 @@ function drawSlimPanel(ctx, state) {
 
 function drawControlPanel(ctx, state) {
   ctx.save();
-  ctx.fillStyle = 'rgba(24,30,27,0.92)';
-  roundedRect(ctx, 36, 596, VIEW.width - 72, 108, 3);
+  ctx.fillStyle = P.panel(0.92);
+  roundedRect(ctx, 36, 596, VIEW.width - 72, 114, 6);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(169,196,216,0.35)';
+  ctx.strokeStyle = P.stroke(0.35);
   ctx.stroke();
 
   // Whose stone and the skip's call.
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = P.chromeInk;
   ctx.font = `600 18px ${FONT}`;
   ctx.fillText(pick(state, state.headline), 58, 630);
-  ctx.fillStyle = 'rgba(230,226,214,0.82)';
+  ctx.fillStyle = P.text(0.82);
   ctx.font = `600 15px ${FONT}`;
   wrapText(ctx, pick(state, state.instruction), 58, 656, 300, 19, 2);
   ctx.font = `600 14px ${FONT}`;
-  ctx.fillStyle = 'rgba(169,196,216,0.75)';
+  ctx.fillStyle = P.stroke(0.75);
   ctx.fillText(tr(state, 'sweepHint'), 58, 692);
   ctx.fillText('', 58, 700);
 
@@ -891,24 +1034,24 @@ function drawControlPanel(ctx, state) {
   SHOT_PRESETS.forEach((preset, i) => {
     const rect = { x: 372 + i * 168, y: 642, w: 152, h: 52 };
     const active = state.preset === i && state.phase === 'aim';
-    ctx.fillStyle = active ? '#2e5f8a' : 'rgba(255,255,255,0.10)';
-    roundedRect(ctx, rect.x, rect.y, rect.w, rect.h, 3);
+    ctx.fillStyle = active ? '#2e5f8a' : P.text(0.10);
+    roundedRect(ctx, rect.x, rect.y, rect.w, rect.h, 6);
     ctx.fill();
-    ctx.strokeStyle = active ? '#a9c4d8' : 'rgba(255,255,255,0.25)';
+    ctx.strokeStyle = active ? P.accent : P.text(0.25);
     ctx.lineWidth = active ? 2.5 : 1.2;
     ctx.stroke();
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = active ? '#ffffff' : P.chromeInk;
     ctx.font = `600 16px ${FONT}`;
     ctx.fillText(`${preset.key}  ${tr(state, ['presetGuard', 'presetDraw', 'presetTakeout'][i])}`, rect.x + rect.w / 2, rect.y + 24);
     ctx.font = `600 12.5px ${FONT}`;
-    ctx.fillStyle = 'rgba(255,255,255,0.78)';
+    ctx.fillStyle = active ? 'rgba(255,255,255,0.78)' : P.text(0.78);
     ctx.fillText(tr(state, ['presetGuardNote', 'presetDrawNote', 'presetTakeoutNote'][i]), rect.x + rect.w / 2, rect.y + 42);
   });
 
   // Weight meter with the preset band and the live charge.
   const meter = { x: 916, y: 640, w: 306, h: 26 };
-  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillStyle = P.text(0.12);
   roundedRect(ctx, meter.x, meter.y, meter.w, meter.h, 13);
   ctx.fill();
   const preset = SHOT_PRESETS[state.preset];
@@ -918,7 +1061,7 @@ function drawControlPanel(ctx, state) {
   roundedRect(ctx, bandX, meter.y + 3, 0.07 * meter.w, meter.h - 6, 8);
   ctx.fill();
   // Quarter ticks so weight is readable at a glance.
-  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.fillStyle = P.text(0.45);
   for (let i = 1; i < 4; i++) {
     ctx.fillRect(meter.x + (meter.w / 4) * i - 1, meter.y + 4, 2, meter.h - 8);
   }
@@ -927,12 +1070,12 @@ function drawControlPanel(ctx, state) {
   ctx.fillStyle = inBand ? '#b08a4f' : 'rgba(176,138,79,0.85)';
   ctx.fillText(tr(state, ['presetGuard', 'presetDraw', 'presetTakeout'][state.preset]), bandX + 0.035 * meter.w, meter.y - 24);
   if (state.power > 0) {
-    ctx.fillStyle = state.power > 0.78 ? '#a83a3a' : '#a9c4d8';
+    ctx.fillStyle = state.power > 0.78 ? '#a83a3a' : P.accent;
     roundedRect(ctx, meter.x + 3, meter.y + 3, Math.max(10, state.power * (meter.w - 6)), meter.h - 6, 10);
     ctx.fill();
   }
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = P.chromeInk;
   ctx.font = `800 16px ${FONT}`;
   ctx.fillText(tr(state, 'weight'), meter.x, meter.y - 10);
   ctx.textAlign = 'right';
@@ -943,7 +1086,7 @@ function drawControlPanel(ctx, state) {
   ctx.font = `700 15px ${FONT}`;
   if (state.phase === 'sliding') {
     const sweepW = 150;
-    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    ctx.fillStyle = P.text(0.14);
     roundedRect(ctx, meter.x + meter.w - sweepW, meter.y + 36, sweepW, 14, 7);
     ctx.fill();
     if (state.sweepIntensity > 0.02) {
@@ -953,11 +1096,11 @@ function drawControlPanel(ctx, state) {
       ctx.fill();
     }
     ctx.textAlign = 'right';
-    ctx.fillStyle = state.sweeping ? '#7d9b8a' : 'rgba(169,196,216,0.75)';
+    ctx.fillStyle = state.sweeping ? '#7d9b8a' : P.stroke(0.75);
     ctx.fillText(state.sweeping ? tr(state, 'sweeping') : tr(state, 'sweepHint'), meter.x + meter.w - sweepW - 12, meter.y + 49);
   } else {
     const turnText = tr(state, state.spin < 0 ? 'turnIn' : 'turnOut');
-    ctx.fillStyle = '#a9c4d8';
+    ctx.fillStyle = P.accent;
     ctx.fillText(turnText, meter.x + meter.w, meter.y + 52);
   }
   ctx.restore();
@@ -969,7 +1112,7 @@ function drawBanner(ctx, state) {
   const ease = 1 - (1 - t) * (1 - t);
   ctx.save();
   ctx.globalAlpha = ease;
-  ctx.fillStyle = 'rgba(16,20,18,0.5)';
+  ctx.fillStyle = P.dim(0.5);
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   // The scorer's card: paper, ruled lines, hand-entered figures.
   const cardY = 208 + (1 - ease) * 18;
@@ -1036,7 +1179,7 @@ function drawMenu(ctx, state, time = 0) {
   // Programme cover: the sheet stays visible behind a plain paper card.
   // Title is set like print — serif, moderate size, generous leading —
   // and the hierarchy is carried by rules and spacing, not scale.
-  ctx.fillStyle = 'rgba(16,20,18,0.55)';
+  ctx.fillStyle = P.dim(0.55);
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
 
   const cardX = VIEW.width / 2 - 360;
@@ -1132,10 +1275,10 @@ function drawMenu(ctx, state, time = 0) {
     ctx.font = `600 12.5px ${FONT}`;
     const text = tr(state, 'menuKeys');
     const w = ctx.measureText(text).width + 32;
-    ctx.fillStyle = 'rgba(24,30,27,0.9)';
+    ctx.fillStyle = P.panel(0.9);
     roundedRect(ctx, (VIEW.width - w) / 2, 612, w, 26, 13);
     ctx.fill();
-    ctx.fillStyle = '#e6e2d6';
+    ctx.fillStyle = P.chromeInk;
     ctx.fillText(text, VIEW.width / 2, 629);
   }
   ctx.restore();
@@ -1145,7 +1288,7 @@ function drawOverlay(ctx, state) {
   if (state.showLang) { drawLangPicker(ctx, state); return; }
   if (!state.paused && !state.showHelp) return;
   ctx.save();
-  ctx.fillStyle = 'rgba(18,22,20,0.62)';
+  ctx.fillStyle = P.dim(0.62);
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   ctx.fillStyle = PAPER;
   const cardH = state.showHelp ? 584 : 220;
@@ -1182,7 +1325,7 @@ function drawOverlay(ctx, state) {
 // then the fixture card, rules and coached first end follow in it.
 function drawLangPicker(ctx, state) {
   ctx.save();
-  ctx.fillStyle = 'rgba(16,20,18,0.72)';
+  ctx.fillStyle = P.dim(0.72);
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   const cardX = VIEW.width / 2 - 380;
   ctx.fillStyle = PAPER;
@@ -1233,8 +1376,11 @@ function drawCoach(ctx, state) {
   const x = 52;
   const y = 66;
   const w = 430;
+  ctx.fillStyle = 'rgba(20,25,22,0.18)';
+  roundedRect(ctx, x + 3, y + 4, w, h, 6);
+  ctx.fill();
   ctx.fillStyle = 'rgba(239,233,218,0.96)';
-  roundedRect(ctx, x, y, w, h, 3);
+  roundedRect(ctx, x, y, w, h, 6);
   ctx.fill();
   ctx.strokeStyle = 'rgba(29,36,33,0.4)';
   ctx.lineWidth = 1;
@@ -1271,12 +1417,12 @@ function drawActionButtons(ctx, state) {
   ctx.save();
   if (state.phase === 'aim') {
     const turn = turnButtonRect();
-    ctx.fillStyle = 'rgba(24,30,27,0.88)';
+    ctx.fillStyle = P.panel(0.88);
     roundedRect(ctx, turn.x, turn.y, turn.w, turn.h, 4);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(169,196,216,0.5)';
+    ctx.strokeStyle = P.stroke(0.5);
     ctx.stroke();
-    ctx.fillStyle = '#e6e2d6';
+    ctx.fillStyle = P.chromeInk;
     ctx.font = `600 15px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.fillText(tr(state, state.spin < 0 ? 'turnBtnIn' : 'turnBtnOut'),
@@ -1284,13 +1430,13 @@ function drawActionButtons(ctx, state) {
   }
   const rect = actionButtonRect();
   const active = state.phase === 'charging' || state.sweeping;
-  ctx.fillStyle = active ? '#2e5f8a' : 'rgba(24,30,27,0.92)';
+  ctx.fillStyle = active ? '#2e5f8a' : P.panel(0.92);
   roundedRect(ctx, rect.x, rect.y, rect.w, rect.h, 4);
   ctx.fill();
-  ctx.strokeStyle = active ? '#a9c4d8' : 'rgba(176,138,79,0.85)';
+  ctx.strokeStyle = active ? P.accent : 'rgba(176,138,79,0.85)';
   ctx.lineWidth = 2;
   ctx.stroke();
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = active ? '#ffffff' : P.chromeInk;
   ctx.font = `700 17px ${FONT}`;
   ctx.textAlign = 'center';
   const label = state.phase === 'charging' ? tr(state, 'releaseDeliver')
@@ -1306,21 +1452,22 @@ function drawRestartButton(ctx, state) {
   if (['menu', 'banner', 'over'].includes(state.phase) || state.showLang) return;
   const rect = restartButtonRect();
   ctx.save();
-  ctx.fillStyle = 'rgba(24,30,27,0.88)';
+  ctx.fillStyle = P.panel(0.88);
   roundedRect(ctx, rect.x, rect.y, rect.w, rect.h, 4);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(169,196,216,0.45)';
+  ctx.strokeStyle = P.stroke(0.45);
   ctx.stroke();
-  ctx.fillStyle = '#e6e2d6';
-  ctx.font = `600 14px ${FONT}`;
+  ctx.fillStyle = P.chromeInk;
+  ctx.font = `600 13px ${FONT}`;
   ctx.textAlign = 'center';
-  ctx.fillText(tr(state, 'restart'), rect.x + rect.w / 2, rect.y + 27);
+  ctx.fillText(tr(state, 'restart'), rect.x + rect.w / 2, rect.y + 21);
   ctx.restore();
 }
 
 export function drawScene(ctx, state, time) {
+  P = THEMES[state.theme] || THEMES.dark;
   ctx.clearRect(0, 0, VIEW.width, VIEW.height);
-  ctx.fillStyle = '#171d1a';
+  ctx.fillStyle = P.surround;
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   ctx.save();
   if (state.shake > 0.2) {
@@ -1384,7 +1531,7 @@ export function drawScene(ctx, state, time) {
     drawControlPanel(ctx, state);
     ctx.restore();
   }
-  drawIcons(ctx, state);
+  drawSettingsButton(ctx, state);
   if (!['menu', 'banner', 'over'].includes(state.phase)) drawLowerThird(ctx, state);
   drawCoach(ctx, state);
   drawActionButtons(ctx, state);
@@ -1393,4 +1540,5 @@ export function drawScene(ctx, state, time) {
   if (state.phase === 'menu' && !state.showLang) drawMenu(ctx, state, time);
   drawBanner(ctx, state);
   drawOverlay(ctx, state);
+  drawSettings(ctx, state);
 }

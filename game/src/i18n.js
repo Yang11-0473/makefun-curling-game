@@ -60,3 +60,19 @@ const CONTROL_STRINGS = {
 for (const [code, extra] of Object.entries(CONTROL_STRINGS)) {
   Object.assign(STRINGS[code], extra);
 }
+
+// Settings card: house lights and the old corner icons as rows.
+const SETTINGS_STRINGS = {
+  en: { settings: "Settings", appearance: "House lights", themeNight: "Night", themeDay: "Daylight", setSound: "Sound", setVoice: "Spoken commentary", setPause: "Pause", setResume: "Resume", setLang: "Language", on: "On", off: "Off", close: "Close", pausedBody: "Open Settings or press P to resume · R restarts" },
+  zh: { settings: "设置", appearance: "灯光模式", themeNight: "夜暗", themeDay: "明亮", setSound: "声音", setVoice: "语音解说", setPause: "暂停", setResume: "继续", setLang: "语言", on: "开", off: "关", close: "关闭", pausedBody: "打开设置或按 P 继续 · R 重开" },
+  ja: { settings: "設定", appearance: "照明", themeNight: "夜", themeDay: "昼", setSound: "サウンド", setVoice: "音声実況", setPause: "一時停止", setResume: "再開", setLang: "言語", on: "オン", off: "オフ", close: "閉じる", pausedBody: "設定か P で再開 · R でリスタート" },
+  ko: { settings: "설정", appearance: "조명", themeNight: "야간", themeDay: "주간", setSound: "소리", setVoice: "음성 중계", setPause: "일시정지", setResume: "재개", setLang: "언어", on: "켜짐", off: "꺼짐", close: "닫기", pausedBody: "설정 또는 P로 재개 · R 재시작" },
+  de: { settings: "Einstellungen", appearance: "Hallenlicht", themeNight: "Nacht", themeDay: "Tageslicht", setSound: "Ton", setVoice: "Gesprochener Kommentar", setPause: "Pause", setResume: "Weiter", setLang: "Sprache", on: "An", off: "Aus", close: "Schließen", pausedBody: "Einstellungen oder P zum Weiter · R Neustart" },
+  fr: { settings: "Réglages", appearance: "Éclairage", themeNight: "Nuit", themeDay: "Jour", setSound: "Son", setVoice: "Commentaire vocal", setPause: "Pause", setResume: "Reprendre", setLang: "Langue", on: "Oui", off: "Non", close: "Fermer", pausedBody: "Réglages ou P pour reprendre · R recommencer" },
+  es: { settings: "Ajustes", appearance: "Iluminación", themeNight: "Noche", themeDay: "Día", setSound: "Sonido", setVoice: "Comentario hablado", setPause: "Pausa", setResume: "Seguir", setLang: "Idioma", on: "Sí", off: "No", close: "Cerrar", pausedBody: "Ajustes o P para seguir · R reiniciar" },
+};
+for (const [code, extra] of Object.entries(SETTINGS_STRINGS)) {
+  Object.assign(STRINGS[code], extra);
+}
+const MINT_STRINGS = { en: "Mint", zh: "薄荷", ja: "ミント", ko: "민트", de: "Minze", fr: "Menthe", es: "Menta" };
+for (const [code, name] of Object.entries(MINT_STRINGS)) STRINGS[code].themeMint = name;

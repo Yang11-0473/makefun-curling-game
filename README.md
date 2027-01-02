@@ -86,8 +86,12 @@ shows a ghost stone where yours would rest at the called weight.
 
 Either way: `F` fast-forwards travelling stones, `P` pauses, `R` (or
 the ↻ button, always on screen) restarts the match, `H` shows the
-rules, `M` toggles sound, `L` changes language. The corner icons do
-the same by touch.
+rules, `M` toggles sound, `L` changes language. Everything else —
+sound, spoken commentary, pause, rules, language — lives behind the
+single ⚙ Settings button in the corner, along with the house lights:
+**Night** (dark boards, the default), **Mint** (pale green, deep-teal
+type) or **Daylight** (paper surround, ink type). The ice and stones
+never change; only the furniture around them does.
 - **Commentary**: broadcast subtitles in your chosen language react to
   light/heavy deliveries, hog-line danger, sweeping, contact, freezes,
   hit-and-rolls, takeouts, steals, forces and last-stone pressure. `V`

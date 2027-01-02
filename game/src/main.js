@@ -5,7 +5,7 @@
 import { DIFFICULTIES, ENDS_IN_MATCH, HOUSE, SHEET, SHOT_PRESETS, STONES_PER_TEAM, TEAMS, VIEW, powerToSpeed } from './config.js';
 import { anyMoving, cloneStone, makeStone, scoreEnd, stepStones, stoneSpeed, stoppingDistance } from './physics.js';
 import { chooseAiShot } from './ai.js';
-import { actionButtonRect, difficultyButtonRect, drawScene, iconButtonRect, langButtonRect, playButtonRect, presetButtonRect, restartButtonRect, rulesButtonRect, turnButtonRect } from './render.js';
+import { actionButtonRect, difficultyButtonRect, drawScene, langButtonRect, playButtonRect, presetButtonRect, restartButtonRect, rulesButtonRect, settingsButtonRect, settingsCardRect, settingsCloseRect, settingsRowRect, themeButtonRect, turnButtonRect } from './render.js';
 import { LANGS, detectLang } from './i18n.js';
 import { RinkAudio } from './audio.js';
 import { CommentaryBooth } from './commentary.js';
@@ -50,6 +50,8 @@ const state = {
   difficulty: 1,
   paused: false,
   showHelp: false,
+  showSettings: false,
+  theme: (() => { try { const t = localStorage.getItem('aurora-theme'); return ['mint', 'light'].includes(t) ? t : 'dark'; } catch { return 'dark'; } })(),
   lang: detectLang(),
   showLang: true, // first screen: language, then rules/coaching
   coach: null,
@@ -92,6 +94,16 @@ const state = {
   inputMode: (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
     ? 'touch' : 'desktop',
 };
+
+// House lights: night by default, daylight from Settings. The page
+// surround follows the canvas furniture so there is no mismatched frame.
+function applyTheme() {
+  const light = state.theme !== 'dark';
+  document.documentElement.dataset.theme = state.theme;
+  document.documentElement.style.colorScheme = light ? 'light' : 'dark';
+  try { localStorage.setItem('aurora-theme', state.theme); } catch { /* file:// */ }
+}
+applyTheme();
 
 // Put a commentary line on the lower-third strap, tinted by team.
 function say(event, tagKey, vars = {}, ttl = 4.2, team = null, tagVars = {}) {
@@ -448,20 +460,28 @@ canvas.addEventListener('pointerdown', (event) => {
   audio.ensureStarted();
   const point = canvasPoint(event);
   state.mouse.down = true;
-  // Corner icons work in every phase: sound, voice, pause, rules, language.
-  for (const [index, action] of ['sound', 'voice', 'pause', 'help', 'lang'].entries()) {
-    if (inside(point, iconButtonRect(index))) {
-      if (action === 'sound') state.muted = audio.toggleMute();
-      if (action === 'voice') {
-        state.voiceOn = booth.setVoice(!state.voiceOn);
-        state.instruction = { key: state.voiceOn ? 'voiceOn' : 'voiceOff' };
-      }
-      if (action === 'pause' && state.phase !== 'menu') state.paused = !state.paused;
-      if (action === 'help') state.showHelp = !state.showHelp;
-      if (action === 'lang') state.showLang = !state.showLang;
-      audio.uiClick();
-      return;
-    }
+  // One corner button: Settings holds sound, voice, pause, rules,
+  // language and the house lights.
+  if (inside(point, settingsButtonRect())) {
+    state.showSettings = !state.showSettings;
+    audio.uiClick();
+    return;
+  }
+  if (state.showSettings) {
+    if (inside(point, themeButtonRect(0))) { state.theme = 'dark'; applyTheme(); }
+    else if (inside(point, themeButtonRect(1))) { state.theme = 'mint'; applyTheme(); }
+    else if (inside(point, themeButtonRect(2))) { state.theme = 'light'; applyTheme(); }
+    else if (inside(point, settingsRowRect(1))) state.muted = audio.toggleMute();
+    else if (inside(point, settingsRowRect(2))) {
+      state.voiceOn = booth.setVoice(!state.voiceOn);
+      state.instruction = { key: state.voiceOn ? 'voiceOn' : 'voiceOff' };
+    } else if (inside(point, settingsRowRect(3))) {
+      if (state.phase !== 'menu') { state.paused = !state.paused; state.showSettings = false; }
+    } else if (inside(point, settingsRowRect(4))) { state.showSettings = false; state.showHelp = true; }
+    else if (inside(point, settingsRowRect(5))) { state.showSettings = false; state.showLang = true; }
+    else if (inside(point, settingsCloseRect()) || !inside(point, settingsCardRect())) state.showSettings = false;
+    audio.uiClick();
+    return;
   }
   if (state.showLang) {
     for (let i = 0; i < LANGS.length; i++) {
@@ -631,6 +651,8 @@ window.addEventListener('keydown', (event) => {
     }
     return;
   }
+  if (key === 'o') { state.showSettings = !state.showSettings; return; }
+  if (key === 'escape' && state.showSettings) { state.showSettings = false; return; }
   if (key === 'h' || key === '?') {
     state.showHelp = !state.showHelp;
     return;
@@ -850,7 +872,7 @@ function frame(now) {
   const dt = Math.min(0.033, (now - lastTime) / 1000);
   lastTime = now;
 
-  if (state.paused || state.showHelp || state.showLang) {
+  if (state.paused || state.showHelp || state.showLang || state.showSettings) {
     drawScene(ctx, state, now);
     requestAnimationFrame(frame);
     return;

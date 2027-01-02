@@ -2,6 +2,23 @@
   color-scheme: dark;
   --surround: #141a18;
   --ink: #e6e2d6;
+  --frame: #2c3531;
+}
+
+/* Mint house lights: pale green surround, deep-teal type. */
+:root[data-theme="mint"] {
+  color-scheme: light;
+  --surround: #d7ecdd;
+  --ink: #17352a;
+  --frame: #8fc7a8;
+}
+
+/* Daylight house lights, chosen in Settings. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --surround: #d9d2bf;
+  --ink: #1d2421;
+  --frame: #a89a7d;
 }
 
 * { box-sizing: border-box; }
@@ -31,7 +48,7 @@ canvas {
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
-  border: 1px solid #2c3531;
+  border: 1px solid var(--frame);
   border-radius: 4px;
   background: #e9ebe4;
   cursor: crosshair;
@@ -43,7 +60,7 @@ canvas {
 
 #fallback {
   padding: 48px;
-  border: 1px solid #2c3531;
+  border: 1px solid var(--frame);
   background: #1b211e;
   text-align: center;
 }
