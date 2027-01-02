@@ -1,6 +1,18 @@
 // Stone physics: friction, curl from rotation, elastic collisions and
 // out-of-play removal. Pure functions over plain stone objects so the AI
 // can simulate candidate shots with exactly the rules the player faces.
+//
+// Model notes (literature-tuned, values in config.js PHYSICS):
+//  - friction mu(v) proportional to v^-1/2 (Jensen & Shegelski; Murata
+//    2022): the stone holds its line early, curl loads late (~0.85 m
+//    of bend on a draw), and it dies quickly at the end.
+//  - stone-stone restitution 0.90, momentum exchanged along the line
+//    of centres, so hit-and-roll angles fall out of the geometry.
+//  - sweeping cuts friction ~8% (Sonobe et al. 2024) and curl ~28%
+//    (Taylor 1971); both fade as stone speed rises, so brushing a
+//    fast takeout does almost nothing, as on real ice.
+//  - pebble patches are a deterministic hash (+-1.5% friction): the
+//    same sheet for player, AI simulation and replay, every run.
 
 import { HOUSE, PHYSICS, SHEET, STONE_RADIUS } from './config.js';
 

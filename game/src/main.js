@@ -237,13 +237,21 @@ function beginTurn() {
 }
 
 // Coach/culture card: resident through the first aim of each end
-// (time to read), hidden once the stone is away, back next end with
-// the next note. Steps+keys only in end 1; later ends, note only.
+// (time to read), back next end with the next note. End 1 walks the
+// three steps with the throw: aim -> locked/charging -> sweeping.
+// Later ends show the note only, during that first aim.
 function refreshCoach() {
- if (state.phase === 'aim' && state.thrown[0] === 0) {
-  state.coach = state.end === 1
-   ? { title: 'coachAimTitle', body: 'coachAimBody' }
-   : { loreOnly: true };
+ if (state.end > 1) {
+  if (state.phase === 'aim' && state.thrown[0] === 0) state.coach = { loreOnly: true };
+ } else if (state.thrown[0] === 0 && state.phase === 'aim') {
+  state.coach = state.aimLocked
+   ? { title: 'coachChargeTitle', body: 'coachChargeBody' }
+   : { title: 'coachAimTitle', body: 'coachAimBody' };
+ } else if (state.thrown[0] === 0 && state.phase === 'charging') {
+  state.coach = { title: 'coachChargeTitle', body: 'coachChargeBody' };
+ } else if (state.thrown[0] === 1 && state.phase === 'sliding' &&
+  state.travellingStone && TEAMS[state.travellingStone.team].human) {
+  state.coach = { title: 'coachSweepTitle', body: 'coachSweepBody' };
  }
 }
 
@@ -491,6 +499,7 @@ canvas.addEventListener('pointerdown', (event) => {
    } else if (state.phase === 'aim' && state.aimLocked) {
     state.aimLocked = false;
     state.instruction = { key: 'inAim' };
+    refreshCoach();
     audio.uiClick();
    }
   }
@@ -609,6 +618,7 @@ canvas.addEventListener('pointerdown', (event) => {
   if (!state.aimLocked) {
    state.aimLocked = true;
    state.instruction = { key: 'inAimLocked' };
+   refreshCoach();
    audio.uiClick();
   }
  }
@@ -920,7 +930,10 @@ let lastTime = performance.now();
 function frame(now) {
  const dt = Math.min(0.033, (now - lastTime) / 1000);
  lastTime = now;
- const coachTarget = state.coach && state.phase === 'aim' ? 1 : 0;
+ const coachTarget = state.coach && ((state.phase === 'aim' && state.thrown[0] === 0) ||
+  (!state.coach.loreOnly && ((state.phase === 'charging' && state.thrown[0] === 0) ||
+   (state.phase === 'sliding' && state.thrown[0] === 1 &&
+    state.travellingStone && TEAMS[state.travellingStone.team].human)))) ? 1 : 0;
  state.coachAlpha += Math.sign(coachTarget - state.coachAlpha) *
   Math.min(Math.abs(coachTarget - state.coachAlpha), dt * 2.5);
 

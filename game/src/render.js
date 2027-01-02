@@ -75,7 +75,7 @@ export function restartButtonRect() {
 }
 
 export function rulesButtonRect() {
- return { x: VIEW.width / 2 - 150, y: 564, w: 300, h: 34 };
+ return { x: VIEW.width / 2 - 150, y: 560, w: 300, h: 34 };
 }
 
 export function langButtonRect(index) {
@@ -206,12 +206,12 @@ function drawSheet(ctx, time) {
  sponsors.forEach((name, i) => {
   const x = 210 + i * 290;
   ctx.fillStyle = i % 2 ? P.sponsorB : P.sponsorA;
-  ctx.fillRect(x - 132, SHEET.top - 17, 264, 15);
+  ctx.fillRect(x - 132, SHEET.top - 15, 264, 15);
   ctx.strokeStyle = P.text(0.18);
   ctx.lineWidth = 1;
-  ctx.strokeRect(x - 132, SHEET.top - 17, 264, 15);
+  ctx.strokeRect(x - 132, SHEET.top - 15, 264, 15);
   ctx.fillStyle = P.text(0.74);
-  ctx.fillText(name, x, SHEET.top - 6);
+  ctx.fillText(name, x, SHEET.top - 4);
  });
 
  ctx.fillStyle = P.ice;
@@ -629,6 +629,20 @@ function drawSlimBar(ctx, state) {
  ctx.fillStyle = P.chromeInk;
  ctx.font = `600 15px ${FONT}`;
  ctx.fillText(tr(state, 'endOf', { end: Math.min(state.end, ENDS_IN_MATCH), total: ENDS_IN_MATCH }), 82, 37);
+ // Hammer's last stone of the end gets a gold broadcast tag.
+ if (state.thrown[0] + state.thrown[1] >= 15 &&
+  !['menu', 'banner', 'over'].includes(state.phase)) {
+  const label = tr(state, 'tagLastStone').toUpperCase();
+  ctx.font = `700 10.5px ${FONT}`;
+  const w = ctx.measureText(label).width + 20;
+  ctx.fillStyle = '#c89b54';
+  roundedRect(ctx, 168, 22, w, 20, 10);
+  ctx.fill();
+  ctx.fillStyle = '#241a08';
+  ctx.textAlign = 'center';
+  ctx.fillText(label, 168 + w / 2, 36);
+  ctx.textAlign = 'left';
+ }
 
  const cy = 37;
  ctx.font = `600 14px ${FONT}`;
@@ -1023,8 +1037,8 @@ function drawSlimPanel(ctx, state) {
  ctx.font = `600 12px ${FONT}`;
  ctx.fillText(tr(state, 'weight'), meter.x, 656);
  ctx.textAlign = 'right';
- ctx.fillText(state.phase === 'charging' ? `${Math.round(state.power * 100)}%` : tr(state, 'holdCharge'),
-  meter.x + meter.w, 656);
+ ctx.fillText(state.phase === 'charging' ? `${Math.round(state.power * 100)}%`
+  : state.phase === 'aim' ? tr(state, 'holdCharge') : '', meter.x + meter.w, 656);
  ctx.fillStyle = P.text(0.12);
  roundedRect(ctx, meter.x, meter.y, meter.w, meter.h, 13);
  ctx.fill();
@@ -1084,7 +1098,7 @@ function drawControlPanel(ctx, state) {
  wrapText(ctx, pick(state, state.instruction), 58, 656, 300, 19, 2);
  ctx.font = `600 14px ${FONT}`;
  ctx.fillStyle = P.stroke(0.75);
- ctx.fillText(tr(state, 'sweepHint'), 58, 692);
+ if (state.phase === 'sliding') ctx.fillText(tr(state, 'sweepHint'), 58, 692);
  ctx.fillText('', 58, 700);
 
  SHOT_PRESETS.forEach((preset, i) => {
@@ -1133,7 +1147,8 @@ function drawControlPanel(ctx, state) {
  ctx.font = `800 16px ${FONT}`;
  ctx.fillText(tr(state, 'weight'), meter.x, meter.y - 10);
  ctx.textAlign = 'right';
- ctx.fillText(state.phase === 'charging' ? `${Math.round(state.power * 100)}%` : tr(state, 'holdCharge'), meter.x + meter.w, meter.y - 10);
+ ctx.fillText(state.phase === 'charging' ? `${Math.round(state.power * 100)}%`
+  : state.phase === 'aim' ? tr(state, 'holdCharge') : '', meter.x + meter.w, meter.y - 10);
 
  ctx.font = `700 15px ${FONT}`;
  if (state.phase === 'sliding') {
@@ -1236,7 +1251,7 @@ function drawBanner(ctx, state) {
  ctx.fillText(tr(state, 'loreTag'), VIEW.width / 2, noteY);
  ctx.fillStyle = 'rgba(29,36,33,0.88)';
  ctx.font = `italic 500 13px ${SERIF}`;
- wrapText(ctx, loreFor(state, noteIdx), VIEW.width / 2, noteY + 20, cardW - 96, 17, 2);
+ wrapText(ctx, loreFor(state, noteIdx), VIEW.width / 2, noteY + 20, cardW - 220, 17, 2);
  ctx.restore();
 }
 
@@ -1248,12 +1263,12 @@ function drawMenu(ctx, state, time = 0) {
  const cardX = VIEW.width / 2 - 360;
  const cardW = 720;
  ctx.fillStyle = PAPER;
- ctx.fillRect(cardX, 112, cardW, 492);
+ ctx.fillRect(cardX, 112, cardW, 486);
  ctx.strokeStyle = 'rgba(29,36,33,0.35)';
  ctx.lineWidth = 1;
- ctx.strokeRect(cardX, 112, cardW, 492);
+ ctx.strokeRect(cardX, 112, cardW, 486);
  ctx.strokeStyle = 'rgba(29,36,33,0.18)';
- ctx.strokeRect(cardX + 10, 122, cardW - 20, 472);
+ ctx.strokeRect(cardX + 10, 122, cardW - 20, 466);
 
  ctx.textAlign = 'center';
  ctx.fillStyle = 'rgba(29,36,33,0.62)';
@@ -1344,10 +1359,10 @@ function drawMenu(ctx, state, time = 0) {
   const text = tr(state, 'menuKeys');
   const w = ctx.measureText(text).width + 32;
   ctx.fillStyle = P.panel(0.9);
-  roundedRect(ctx, (VIEW.width - w) / 2, 612, w, 26, 13);
+  roundedRect(ctx, (VIEW.width - w) / 2, 605, w, 22, 11);
   ctx.fill();
   ctx.fillStyle = P.chromeInk;
-  ctx.fillText(text, VIEW.width / 2, 629);
+  ctx.fillText(text, VIEW.width / 2, 620);
  }
  ctx.restore();
 }
@@ -1439,7 +1454,7 @@ function drawCoach(ctx, state) {
  if (!coach) return;
  if ((state.coachAlpha ?? 1) <= 0.01) return;
  const showKeys = state.inputMode !== 'touch';
- const h = coach.loreOnly ? 96 : showKeys ? 198 : 162;
+ const h = coach.loreOnly ? 80 : showKeys ? 176 : 144;
  ctx.save();
  ctx.globalAlpha = state.coachAlpha ?? 1;
  const x = 52;
@@ -1465,7 +1480,7 @@ function drawCoach(ctx, state) {
   ctx.font = `500 13px ${FONT}`;
   ctx.fillStyle = 'rgba(29,36,33,0.82)';
   wrapText(ctx, tr(state, coach.body), x + 18, y + 50, w - 34, 18, 3);
-  fy = y + 98;
+  fy = y + 82;
  }
  if (showKeys && !coach.loreOnly) {
   ctx.strokeStyle = 'rgba(29,36,33,0.22)';

@@ -1,6 +1,17 @@
 // The Crimson skip: it plans like a curler, not a dice roll. Candidate
 // draws, guards and takeouts are simulated with the real physics, then
 // scored by the position they leave behind, with a human wobble added.
+//
+// How it decides: it builds candidate draws (five spots x both turns
+// x three weights, aimed off-line against the curl), guards and
+// takeouts on the best rival stones — plus a freeze/tap-back with
+// the hammer late — then forward-simulates every candidate to rest
+// with stepStones (same mu(v), restitution 0.90 and deterministic
+// pebble the player faces) and scores the resting position: points
+// counting, shot stone, centre guards, proximity to the button,
+// with late-end urgency and a hammer last-stone penalty folded in.
+// A difficulty-scaled wobble then perturbs angle and power, so the
+// skip plays like a club curler, not an optimiser.
 
 import { HOUSE, SHEET, powerToSpeed } from './config.js';
 import { anyMoving, cloneStone, distanceToButton, inHouse, makeStone, scoreEnd, stepStones } from './physics.js';
