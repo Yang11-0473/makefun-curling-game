@@ -38,24 +38,46 @@ precisely the North End skip executes; the ice is the same for both
 teams at every level. Your first end is coached step by step
 (aim → weight → sweep), with situational hints after that.
 
-- **Aim** by dragging on the ice (mouse or finger); fine-adjust with
-  `A`/`D` or the arrow keys. The dashed preview is a live physics
-  simulation: it bends with the chosen turn, marks the first predicted
-  contact, and shows a ghost stone where yours would rest at the called
-  weight. Dragging never throws by accident.
-- **Shot call**: `1` guard, `2` draw, `3` takeout (or click the
-  buttons). The marked band on the weight meter is the called weight,
-  and a soft tick sounds as the charging weight enters it.
-- **Weight**: hold the big **HOLD TO CHARGE** button (or `SPACE`),
-  release inside the gold band to deliver.
-- **Turn**: the TURN button, or `Q` in-turn (curls left) / `E` out-turn
-  (curls right). A turning stone bends more as it slows down.
+**The controls adapt to your device.** A coarse pointer (touch) gets
+big on-screen buttons; a desktop gets a keyboard bar along the bottom
+instead, and hybrid machines switch with whichever you use first —
+touch, mouse or keys. No mode to pick.
+
+### Desktop (keyboard)
+
+Press `ENTER` twice from the language screen — confirm the
+pre-selected language, then start the match — and you are on the ice
+without touching the mouse (arrow keys change the language and the
+opposition on those screens). A key bar stays along the bottom during
+play: `←→` aim · `1/2/3` shot call · `Q/E` turn · `SPACE` lock and
+throw · `S` sweep · `R` restart · `P` pause.
+
+Direction and weight are locked in two steps, arcade style: aim with
+`←`/`→` (or `A`/`D`, hold to repeat) or click the ice, then press
+`ENTER` or `SPACE` to lock the line (a 🔒 marks it), then hold
+`SPACE` to charge and release inside the gold band on the weight
+meter to deliver. The dashed preview is a live physics simulation:
+it bends with the chosen turn, marks the first predicted contact, and
+shows a ghost stone where yours would rest at the called weight.
+
+### Touch
+
+- **Aim** by dragging on the ice; dragging never throws by accident.
+- **Shot call**: tap guard, draw or takeout. The marked band on the
+  weight meter is the called weight, and a soft tick sounds as the
+  charging weight enters it.
+- **Weight**: hold the big **HOLD TO CHARGE** button, release inside
+  the gold band to deliver.
+- **Turn**: the TURN button switches in-turn (curls left) and
+  out-turn (curls right). A turning stone bends more as it slows down.
 - **Sweep**: while your stone travels, hold the **HOLD TO SWEEP**
-  button (or `S`, or wiggle the mouse). Sweeping makes the stone run
-  farther and straighter.
-- `F` fast-forwards travelling stones, `P` pauses, `R` restarts the
-  match, `H` shows the rules, `M` toggles sound, `L` changes language.
-  The corner icons do the same by touch. On a phone, play in landscape.
+  button. Sweeping makes the stone run farther and straighter.
+- On a phone, play in landscape.
+
+Either way: `F` fast-forwards travelling stones, `P` pauses, `R` (or
+the ↻ button, always on screen) restarts the match, `H` shows the
+rules, `M` toggles sound, `L` changes language. The corner icons do
+the same by touch.
 - **Commentary**: broadcast subtitles in your chosen language react to
   light/heavy deliveries, hog-line danger, sweeping, contact, freezes,
   hit-and-rolls, takeouts, steals, forces and last-stone pressure. `V`
@@ -73,6 +95,26 @@ one point per stone nearer than the opponent's best.
 The North End skip plans with the same physics you face: it simulates
 candidate draws, guards and takeouts and picks the shot that leaves
 the best position, with a little human wobble.
+
+## Physics
+
+The stone model is tuned against the curling literature rather than
+invented. Friction is speed-dependent (μ ∝ v^-½, after Jensen &
+Shegelski's measurements and Murata's precision tracking), so a stone
+runs freely early and dies quickly at the end instead of gliding to a
+uniform stop. Most of the curl arrives in the last third of the run,
+in the direction of rotation and only weakly dependent on how fast
+the stone is turning — a draw bends about 0.85 m over its run, a
+takeout barely at all. Sweeping is kept to measured size: about 8%
+less friction at full effort (Sonobe et al., *Sports Engineering*
+2024; elite sweeping carries a stone a few feet, not metres), fading
+at takeout pace, and it straightens the line by roughly a quarter
+(Taylor's full-run sweeping measurements). Brush strokes land either
+side of the running band at about 3.5 Hz, the elite sweeping rhythm,
+in time with the brush sound. The pebble is patchy — friction varies
+slightly from patch to patch, deterministically, so you, the skip's
+simulations and the replay all play the same sheet. Granite-on-granite
+collisions use a restitution of 0.90.
 
 ## Layout
 
