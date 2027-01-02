@@ -5,7 +5,7 @@
 import { DIFFICULTIES, ENDS_IN_MATCH, HOUSE, SHEET, SHOT_PRESETS, STONES_PER_TEAM, TEAMS, VIEW, powerToSpeed } from './config.js';
 import { anyMoving, cloneStone, makeStone, scoreEnd, stepStones, stoneSpeed, stoppingDistance } from './physics.js';
 import { chooseAiShot } from './ai.js';
-import { actionButtonRect, difficultyButtonRect, drawScene, iconButtonRect, langButtonRect, playButtonRect, presetButtonRect, rulesButtonRect, turnButtonRect } from './render.js';
+import { actionButtonRect, difficultyButtonRect, drawScene, iconButtonRect, langButtonRect, playButtonRect, presetButtonRect, restartButtonRect, rulesButtonRect, turnButtonRect } from './render.js';
 import { LANGS, detectLang } from './i18n.js';
 import { RinkAudio } from './audio.js';
 import { CommentaryBooth } from './commentary.js';
@@ -85,6 +85,12 @@ const state = {
   shotStats: null,
   mouse: { x: 1032, y: 350, down: false, wiggle: 0, lastX: 0, lastDirection: 0 },
   keys: new Set(),
+  // Device-adaptive controls: coarse pointer = touch (big buttons),
+  // otherwise desktop (keyboard + resident key strip, no big buttons).
+  // Re-detected from the first real input, so hybrid laptops settle
+  // on whichever the player actually uses.
+  inputMode: (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
+    ? 'touch' : 'desktop',
 };
 
 // Put a commentary line on the lower-third strap, tinted by team.
@@ -134,6 +140,7 @@ function beginTurn() {
   state.currentStone = stone;
   state.travellingStone = null;
   state.touchAimSet = false;
+  state.aimLocked = false;
   state.power = 0;
   state.sweeping = false;
   updateCounting();
@@ -428,7 +435,7 @@ canvas.addEventListener('pointermove', (event) => {
   state.mouse.x = point.x;
   state.mouse.y = point.y;
 
-  if (state.phase === 'aim') {
+  if (state.phase === 'aim' && !state.aimLocked) {
     const raw = Math.atan2(point.y - SHEET.centreY, Math.max(60, point.x - SHEET.hackX));
     state.aimAngle = Math.max(-0.20, Math.min(0.20, raw));
     refreshAimPath(SHOT_PRESETS[state.preset].power);
@@ -436,6 +443,8 @@ canvas.addEventListener('pointermove', (event) => {
 });
 
 canvas.addEventListener('pointerdown', (event) => {
+  if (event.pointerType === 'touch') state.inputMode = 'touch';
+  else if (event.pointerType === 'mouse') state.inputMode = 'desktop';
   audio.ensureStarted();
   const point = canvasPoint(event);
   state.mouse.down = true;
@@ -466,6 +475,11 @@ canvas.addEventListener('pointerdown', (event) => {
     return;
   }
   if (state.showHelp) { state.showHelp = false; return; }
+  if (state.phase !== 'menu' && inside(point, restartButtonRect())) {
+    audio.uiClick();
+    resetMatch();
+    return;
+  }
   if (state.paused) return;
   if (state.phase === 'replay') {
     state.replay.active = false;
@@ -524,6 +538,15 @@ canvas.addEventListener('pointerdown', (event) => {
       startCharging();
       return;
     }
+    // 4399-style two-step lock on desktop: first click on the ice
+    // locks the direction, second press charges. No accidental throw
+    // while still lining up.
+    if (event.pointerType !== 'touch' && !state.aimLocked) {
+      state.aimLocked = true;
+      state.instruction = { key: 'inAimLocked' };
+      audio.uiClick();
+      return;
+    }
     // Touch: dragging on the ice only aims — no accidental deliveries.
     // Charging is the big button's job, so a thumb never has to guess.
     if (event.pointerType === 'touch') {
@@ -565,7 +588,8 @@ function startCharging() {
 window.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
   if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) event.preventDefault();
-  if (event.repeat) return;
+  state.inputMode = 'desktop';
+  if (event.repeat && !['arrowleft', 'arrowright', 'a', 'd'].includes(key)) return;
   state.keys.add(key);
   audio.ensureStarted();
 
@@ -593,7 +617,20 @@ window.addEventListener('keydown', (event) => {
     state.showLang = !state.showLang;
     return;
   }
-  if (state.showLang) { state.showLang = false; return; }
+  if (state.showLang) {
+    // Instant play: ENTER accepts the pre-selected language, arrows
+    // move the selection — no mouse needed to get on the ice.
+    const idx = LANGS.findIndex((l) => l.code === state.lang);
+    if (key === 'arrowright' || key === 'arrowdown') {
+      state.lang = LANGS[(idx + 1) % LANGS.length].code;
+    } else if (key === 'arrowleft' || key === 'arrowup') {
+      state.lang = LANGS[(idx + LANGS.length - 1) % LANGS.length].code;
+    } else if (key === 'enter' || key === ' ') {
+      state.showLang = false;
+      audio.uiClick();
+    }
+    return;
+  }
   if (key === 'h' || key === '?') {
     state.showHelp = !state.showHelp;
     return;
@@ -611,6 +648,13 @@ window.addEventListener('keydown', (event) => {
   if (key === 'f') {
     state.fastForward = !state.fastForward;
     state.instruction = { key: state.fastForward ? 'ffOn' : 'ffOff' };
+    return;
+  }
+  if (state.phase === 'menu' && (key === 'arrowleft' || key === 'arrowright')) {
+    const delta = key === 'arrowright' ? 1 : DIFFICULTIES.length - 1;
+    state.difficulty = (state.difficulty + delta) % DIFFICULTIES.length;
+    state.difficultyName = DIFFICULTIES[state.difficulty].name;
+    audio.uiClick();
     return;
   }
   if (state.phase === 'menu' && (key === ' ' || key === 'enter')) {
@@ -643,8 +687,16 @@ window.addEventListener('keydown', (event) => {
   } else if (key === 'arrowright' || key === 'd') {
     state.aimAngle = Math.min(0.20, state.aimAngle + 0.004);
     if (state.phase === 'aim') refreshAimPath(SHOT_PRESETS[state.preset].power);
+  } else if (key === 'enter' && state.phase === 'aim' && !state.aimLocked) {
+    state.aimLocked = true;
+    state.instruction = { key: 'inAimLocked' };
+    audio.uiClick();
   } else if (key === ' ' && state.phase === 'aim') {
-    startCharging();
+    if (!state.aimLocked) {
+      state.aimLocked = true;
+      state.instruction = { key: 'inAimLocked' };
+      audio.uiClick();
+    } else startCharging();
   }
 });
 

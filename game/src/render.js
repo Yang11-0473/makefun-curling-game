@@ -34,6 +34,12 @@ export function turnButtonRect() {
   return { x: 52, y: 440, w: 216, h: 56 };
 }
 
+// One-tap restart, always visible during a match (4399 habit: never
+// make the player hunt for a fresh game).
+export function restartButtonRect() {
+  return { x: 178, y: 10, w: 112, h: 42 };
+}
+
 export function rulesButtonRect() {
   return { x: VIEW.width / 2 - 150, y: 564, w: 300, h: 34 };
 }
@@ -820,7 +826,7 @@ function drawSlimPanel(ctx, state) {
 
   // Weight meter with the preset band; while a stone travels it reads
   // sweep strength instead, same as the expanded panel.
-  const meter = { x: 840, y: 664, w: 384, h: 18 };
+  const meter = { x: 840, y: 660, w: 384, h: 26 };
   const preset = SHOT_PRESETS[state.preset];
   const inBand = state.phase === 'charging' && Math.abs(state.power - preset.power) <= 0.035;
   ctx.textAlign = 'left';
@@ -831,7 +837,7 @@ function drawSlimPanel(ctx, state) {
   ctx.fillText(state.phase === 'charging' ? `${Math.round(state.power * 100)}%` : tr(state, 'holdCharge'),
     meter.x + meter.w, 656);
   ctx.fillStyle = 'rgba(255,255,255,0.12)';
-  roundedRect(ctx, meter.x, meter.y, meter.w, meter.h, 9);
+  roundedRect(ctx, meter.x, meter.y, meter.w, meter.h, 13);
   ctx.fill();
   ctx.fillStyle = inBand ? 'rgba(176,138,79,0.95)' : 'rgba(176,138,79,0.55)';
   const bandX = meter.x + (preset.power - 0.035) * meter.w;
@@ -852,8 +858,8 @@ function drawSlimPanel(ctx, state) {
     ctx.fillStyle = state.sweeping ? '#7d9b8a' : 'rgba(169,196,216,0.8)';
     ctx.fillText(state.sweeping ? tr(state, 'sweeping') : tr(state, 'sweepHint'), meter.x + meter.w, 702);
   } else {
-    const turnText = tr(state, state.spin < 0 ? 'turnIn' : 'turnOut');
-    ctx.fillStyle = '#a9c4d8';
+    const turnText = (state.aimLocked ? '🔒 ' : '') + tr(state, state.spin < 0 ? 'turnIn' : 'turnOut');
+    ctx.fillStyle = state.aimLocked ? '#b08a4f' : '#a9c4d8';
     ctx.fillText(turnText, meter.x + meter.w, 702);
   }
   ctx.restore();
@@ -1122,6 +1128,16 @@ function drawMenu(ctx, state, time = 0) {
   ctx.fillStyle = INK;
   ctx.font = `600 13.5px ${FONT}`;
   ctx.fillText(tr(state, 'rules'), VIEW.width / 2, rules.y + 22);
+  if (state.inputMode !== 'touch') {
+    ctx.font = `600 12.5px ${FONT}`;
+    const text = tr(state, 'menuKeys');
+    const w = ctx.measureText(text).width + 32;
+    ctx.fillStyle = 'rgba(24,30,27,0.9)';
+    roundedRect(ctx, (VIEW.width - w) / 2, 612, w, 26, 13);
+    ctx.fill();
+    ctx.fillStyle = '#e6e2d6';
+    ctx.fillText(text, VIEW.width / 2, 629);
+  }
   ctx.restore();
 }
 
@@ -1233,6 +1249,7 @@ function drawCoach(ctx, state) {
 // Big thumb buttons on the ice: turn toggle while aiming, then the
 // hold-to-charge / hold-to-sweep action button.
 function drawActionButtons(ctx, state) {
+  if (state.inputMode !== 'touch') return; // desktop: keys, no big buttons
   const mine = state.phase === 'aim' || state.phase === 'charging' ||
     (state.phase === 'sliding' && state.travellingStone && TEAMS[state.travellingStone.team].human);
   if (!mine) return;
@@ -1265,6 +1282,43 @@ function drawActionButtons(ctx, state) {
     : state.phase === 'sliding' ? tr(state, 'holdToSweep')
     : tr(state, 'holdToCharge');
   ctx.fillText(label, rect.x + rect.w / 2, rect.y + 41);
+  ctx.restore();
+}
+
+// Desktop key strip: resident at the foot of the ice during play,
+// like a 4399 operation bar. Touch devices never see it.
+function drawKeyHints(ctx, state) {
+  if (state.inputMode === 'touch') return;
+  if (['menu', 'banner', 'over'].includes(state.phase) || state.showLang) return;
+  ctx.save();
+  ctx.font = `600 13px ${FONT}`;
+  const text = tr(state, 'keyHints');
+  const w = ctx.measureText(text).width + 36;
+  const x = (VIEW.width - w) / 2;
+  ctx.fillStyle = 'rgba(24,30,27,0.88)';
+  roundedRect(ctx, x, 596, w, 28, 14);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(169,196,216,0.4)';
+  ctx.stroke();
+  ctx.fillStyle = '#e6e2d6';
+  ctx.textAlign = 'center';
+  ctx.fillText(text, VIEW.width / 2, 614);
+  ctx.restore();
+}
+
+function drawRestartButton(ctx, state) {
+  if (state.phase === 'menu' || state.showLang) return;
+  const rect = restartButtonRect();
+  ctx.save();
+  ctx.fillStyle = 'rgba(24,30,27,0.88)';
+  roundedRect(ctx, rect.x, rect.y, rect.w, rect.h, 4);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(169,196,216,0.45)';
+  ctx.stroke();
+  ctx.fillStyle = '#e6e2d6';
+  ctx.font = `600 14px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillText(tr(state, 'restart'), rect.x + rect.w / 2, rect.y + 27);
   ctx.restore();
 }
 
@@ -1338,6 +1392,8 @@ export function drawScene(ctx, state, time) {
   if (!['menu', 'banner', 'over'].includes(state.phase)) drawLowerThird(ctx, state);
   drawCoach(ctx, state);
   drawActionButtons(ctx, state);
+  drawKeyHints(ctx, state);
+  drawRestartButton(ctx, state);
   drawReplay(ctx, state);
   if (state.phase === 'menu' && !state.showLang) drawMenu(ctx, state, time);
   drawBanner(ctx, state);

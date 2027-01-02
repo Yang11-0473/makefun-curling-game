@@ -44,3 +44,19 @@ export function pick(state, item) {
   if (typeof item === "string") return item;
   return tr(state, item.key, item.vars || {});
 }
+
+// Device-adaptive control hints (4399-style: keys always on screen on
+// desktop, big thumb buttons on touch). Kept as overrides so the big
+// tables above stay untouched.
+const CONTROL_STRINGS = {
+  en: { keyHints: "←→ aim · 1/2/3 shot · Q/E turn · SPACE hold & release · S sweep · R restart · P pause", menuKeys: "←→ opponent · ENTER play · H rules", restart: "↻ Restart", inAimLocked: "Direction locked — hold SPACE / press again to charge, release in the gold band.", quickPlay: "ENTER — play now" },
+  zh: { keyHints: "←→ 瞄准 · 1/2/3 战术 · Q/E 旋转 · 空格按住松手投壶 · S 扫冰 · R 重开 · P 暂停", menuKeys: "←→ 选对手 · 回车开始 · H 规则", restart: "↻ 重开", inAimLocked: "Direction locked — hold SPACE / press again to charge, release in the gold band.", inAimLocked: "方向已锁定——按住空格或再次按下蓄力，金色区间松手。", quickPlay: "回车 — 立即开始" },
+  ja: { keyHints: "←→ 狙う · 1/2/3 ショット · Q/E 回転 · SPACE 長押し/離す · S スイープ · R 再開 · P 停止", menuKeys: "←→ 対戦相手 · ENTER 開始 · H ルール", restart: "↻ 再開", inAimLocked: "Direction locked — hold SPACE / press again to charge, release in the gold band.", quickPlay: "ENTER — すぐ開始" },
+  ko: { keyHints: "←→ 조준 · 1/2/3 샷 · Q/E 회전 · SPACE 누르고 놓기 · S 스위핑 · R 재시작 · P 일시정지", menuKeys: "←→ 상대 · ENTER 시작 · H 규칙", restart: "↻ 재시작", inAimLocked: "Direction locked — hold SPACE / press again to charge, release in the gold band.", quickPlay: "ENTER — 바로 시작" },
+  de: { keyHints: "←→ zielen · 1/2/3 Schuss · Q/E Turn · SPACE halten & loslassen · S wischen · R Neustart · P Pause", menuKeys: "←→ Gegner · ENTER spielen · H Regeln", restart: "↻ Neustart", inAimLocked: "Direction locked — hold SPACE / press again to charge, release in the gold band.", quickPlay: "ENTER — sofort spielen" },
+  fr: { keyHints: "←→ viser · 1/2/3 coup · Q/E rotation · ESPACE maintenir/relâcher · S balayer · R recommencer · P pause", menuKeys: "←→ adversaire · ENTRÉE jouer · H règles", restart: "↻ Recommencer", inAimLocked: "Direction locked — hold SPACE / press again to charge, release in the gold band.", quickPlay: "ENTRÉE — jouer" },
+  es: { keyHints: "←→ apuntar · 1/2/3 tiro · Q/E giro · ESPACIO mantener/soltar · S barrer · R reiniciar · P pausa", menuKeys: "←→ rival · ENTER jugar · H reglas", restart: "↻ Reiniciar", inAimLocked: "Direction locked — hold SPACE / press again to charge, release in the gold band.", quickPlay: "ENTER — jugar ya" },
+};
+for (const [code, extra] of Object.entries(CONTROL_STRINGS)) {
+  Object.assign(STRINGS[code], extra);
+}
