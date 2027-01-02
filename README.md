@@ -112,13 +112,16 @@ never change; only the furniture around them does.
   murmur bed, no cheers, no gasps; between stones the rink is
   quiet.
 - **Sound**: a recorded pack made for the game and supplied with
-  it, encoded as Opus in `game/audio/` (about 0.39 MB): the
-  recap theme at 1.2x tempo (pitch preserved) as the opening
-  ident on the cover, its tail crossfading into the same theme
-  at normal tempo, crossfaded into a seamless loop as the
-  match BGM — kept low and ducking while a stone travels, lifted
-  a little over replays and the scorecard rather than restarted —
-  and a victory stinger when you take an end or the match. Granite slide and brush loops follow the
+  it, encoded as Opus in `game/audio/` (about 0.43 MB). One tune
+  carries the night — the club-night theme (`club-night-theme.ogg`,
+  C major, 120 BPM, C–Am–F–G): a 1.2x-tempo cut
+  (`club-night-theme-fast.ogg`) opens the cover and crossfades at
+  its tail into the normal-tempo 16-second seamless loop under
+  the match, kept low and ducking while a stone travels. Slow-
+  motion replays duck that loop to a murmur under a half-tempo
+  `replay-stinger.ogg` in the same key, the scorecard gets the
+  half-tempo `scorecard-theme.ogg`, and a victory stinger plays
+  when you take an end or the match. Granite slide and brush loops follow the
   stone (brushes pulsed at the 3.5 Hz stroke tempo), collisions
   are tiered light/medium/heavy by impact strength with two
   recorded variants per tier alternating, and the gold-band tick
