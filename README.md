@@ -24,9 +24,9 @@ and set like a printed programme; the hierarchy is in the layout.
 
 | Pick the opposition | Sweeping |
 | --- | --- |
-| ![Pick the opposition](screenshots/1-mode.jpg) | ![Sweeping](screenshots/2-sweep.jpg) |
+| ![Sweeping](screenshots/1-sweep.jpg) | ![Contact](screenshots/2-contact.jpg) |
 | Contact | Scorecard |
-| ![Contact](screenshots/3-contact.jpg) | ![Scorecard](screenshots/4-scorecard.jpg) |
+| ![Pick the opposition](screenshots/3-mode.jpg) | ![Scorecard](screenshots/4-scorecard.jpg) |
 
 ## Play
 
