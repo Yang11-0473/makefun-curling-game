@@ -1,80 +1,79 @@
-// Broadcast commentary booth: a bilingual line library plus a tiny
-// director that picks a fresh line per event. English is the play-by-play
-// voice, Chinese runs underneath as the subtitle track, exactly like a
-// televised match with a translated caption feed. Lines rotate without
-// immediate repeats so the booth never sounds like a stuck record.
+// Commentary booth: a bilingual line library plus a tiny director that
+// picks a fresh line per event. The lines are written the way a club
+// commentator actually talks — sheet number, ice condition, weight —
+// rather than slogans. English is the play-by-play, Chinese underneath.
 
 const LINES = {
   matchStart: [
-    ['Welcome to Aurora Sports — four ends, one sheet of glass, nowhere to hide.', '欢迎来到极光体育台——四局比赛，一片冰面，无处可藏。'],
-    ['Good evening from the Aurora Sheet. Azure and Crimson, under the lights.', '极光冰场向您问好，蓝队与红队，灯光之下见真章。'],
-    ['The house is painted, the crowd is hushed — let the curling begin.', '圆垒已画好，全场屏息——比赛开始。'],
+    ['Sheet 3, Tuesday league. Mill Road against North End, four ends.', '3 号冰道，周二联赛。Mill Road 对 North End，共四局。'],
+    ['Ice was pebbled at six. It should run keen early, then settle.', '六点刚做完冰面颗粒，前期会滑得快，之后趋于稳定。'],
+    ['Four ends, eight stones a side. Hammer decided by the toss.', '四局，每队八壶，后手由掷币决定。'],
   ],
   endStart: [
-    ['A fresh end, a clean sheet. Who blinks first?', '新的一局，冰面如新，谁先眨眼？'],
-    ['End {end} under way. The guards will tell the story early.', '第 {end} 局开始，前几壶的站位将决定走向。'],
-    ['Back to the hack for end {end}. Every stone is a sentence in this argument.', '回到起滑器，第 {end} 局，每一壶都是一句论据。'],
+    ['End {end}. Sheet is clean, guards will matter by the fourth stone.', '第 {end} 局。冰面已清理，第四壶起保护壶就关键了。'],
+    ['End {end} under way. Watch the out-turn on the left side — it held last end.', '第 {end} 局开始。留意左侧外旋线，上一局它一直很稳。'],
+    ['Back for end {end}. Whoever scores gives up the hammer.', '第 {end} 局。得分的一方将交出后手。'],
   ],
   playerTurn: [
-    ['Azure to throw. The skip studies the house like a chessboard.', '蓝队投壶，队长盯着圆垒，如同盯着棋盘。'],
-    ['All eyes on the Azure skip now.', '全场目光聚焦蓝队队长。'],
-    ['Azure steps into the hack. The arena goes quiet.', '蓝队踏上起滑器，场馆安静下来。'],
+    ['Mill Road to throw. Skip is down at the far end, broom on the ice.', 'Mill Road 投壶。队长在远端，冰刷点在冰面上指示线路。'],
+    ['Mill Road in the hack. They have been short on draw weight all night.', 'Mill Road 就位。他们今晚投进圆垒的力度一直偏小。'],
+    ['Mill Road to throw. Plenty of room on the open side.', 'Mill Road 投壶。空当一侧空间很大。'],
   ],
   aiTurn: [
-    ['Crimson to throw — ice in the veins, this skip.', '红队投壶——这位队长，血管里流的是冰。'],
-    ['The Crimson skip calls the shot. Confident, as ever.', '红队队长报出战术，一如既往地自信。'],
-    ['Crimson in the hack. Expect precision, expect trouble.', '红队就位，预计精准，预计麻烦。'],
+    ['North End to throw. Their skip rarely misses the broom by much.', 'North End 投壶。他们的队长很少偏离指示点太远。'],
+    ['North End in the hack, calling the turn early.', 'North End 就位，很早就报出了旋转方向。'],
+    ['North End to throw. Expect them to keep it in play, not chase.', 'North End 投壶。预计他们会稳扎稳打，不急于强攻。'],
   ],
   deliver: [
-    ['Away it goes — clean release, lovely line.', '出手了——释放干净，线路漂亮。'],
-    ['Delivered! Now the sweepers earn their money.', '投出去了！接下来看扫冰手的本事。'],
-    ['Off the hand and travelling. Weight looks honest.', '离手滑行，力度看起来很扎实。'],
+    ['Out of the hand, on the broom. Weight is the question now.', '出手在线路上，现在就看力度了。'],
+    ['Clean release. Sweepers are watching it, not touching it yet.', '释放干净。扫冰手在观察，还没有下刷。'],
+    ['Away it goes. A touch wide, but the curl should bring it back.', '投出去了。略偏外侧，但旋转应该能带回来。'],
   ],
   sweep: [
-    ['Sweep! Sweep! They are dragging this one home!', '扫！扫！他们硬是把这一壶拖回家！'],
-    ['Brushes down, ice shining — every centimetre counts!', '冰刷齐下，冰面发亮——每一厘米都要争！'],
-    ['Listen to those brushes! The crowd is on its feet!', '听听这刷冰声！观众全站起来了！'],
+    ['Sweeping hard — they need another metre out of this.', '用力扫冰——他们需要再多滑一米。'],
+    ['Brushes down. That is holding the line straighter than it looked.', '冰刷齐下，线路比预想的更直。'],
+    ['They are working on it. Whether it is enough, we will see at the hog line.', '他们在努力扫。够不够，过前掷线就知道了。'],
   ],
   hit: [
-    ['Contact! Granite on granite, and the house shakes!', '撞上了！花岗岩碰花岗岩，圆垒都在震！'],
-    ['A crunching hit — that echoed around the arena!', '一记重撞——回声绕场三圈！'],
-    ['Bang! Stones scatter like billiard balls!', '砰！冰壶四散，如同台球开球！'],
+    ['Contact, and both stones move. The house is rearranged.', '撞上了，两颗壶都动了，圆垒格局变了。'],
+    ['Solid hit. You could hear that one from the warm room.', '撞得很实，休息室里都能听见。'],
+    ['Granite on granite. Neither stone ends up where it started.', '壶碰壶，两颗都不在原来的位置了。'],
   ],
   takeout: [
-    ['TAKEOUT! Removed with prejudice — what a shot!', '击打成功！干脆利落清除——好球！'],
-    ['Sent packing! That rival stone is history!', '送走了！那颗对方的壶已成历史！'],
-    ['Clinical. The house has been redecorated by force.', '外科手术般精准，圆垒被强行重新装修。'],
+    ['Takeout made, and the shooter stays. That is the shot they called.', '击打成功，投出的壶还留下了，正是他们报的战术。'],
+    ['Removed. North End will have to rebuild that end from scratch.', '清除了。对方得从头重新布局这一局。'],
+    ['Hit and stay. The count changes hands.', '击打并停留，得分方易主。'],
   ],
   drawGood: [
-    ['And it nestles right by the button. Chef\u2019s kiss.', '稳稳停在圆心旁，堪称完美。'],
-    ['Drawn to the pin! You cannot place it better by hand.', '直达圆心！用手摆都摆不了这么准。'],
-    ['Sitting shot rock. The pressure flips to the other skip.', '占据最佳位置，压力来到对方队长身上。'],
+    ['Drawn to the four-foot. Shot rock, and buried enough to matter.', '投进四英尺圈。最佳位置，而且藏得够深。'],
+    ['That stops right where the broom was. Hard to argue with it.', '正好停在指示点上，无可挑剔。'],
+    ['Sitting one, close to the button. The reply has to be precise.', '暂居第一，离圆心很近。对方的回应必须精准。'],
   ],
   guard: [
-    ['A guard goes up — a bodyguard for the house.', '保护壶就位——圆垒的保镖到了。'],
-    ['Parked in front. That stone is going nowhere quietly.', '停在前方，这壶可不好惹。'],
+    ['Guard is up, centre line covered. The draw behind it is the problem now.', '保护壶就位，中线被封住。难的是绕到它后面。'],
+    ['That sits in front, a little tight to the house but usable.', '停在前方，离圆垒稍近，但能用。'],
   ],
   miss: [
-    ['Oh, that one sails long. The back boards collect it.', '哎呀，滑过头了，后挡板收留了它。'],
-    ['Short of the hog line — the ice giveth, the ice taketh away.', '没过前掷线——冰面给予，冰面收回。'],
-    ['Wide of the mark. The skip will want that one back.', '偏离目标，队长肯定想重投这一壶。'],
+    ['Heavy. That runs through the house and out the back.', '太重了，穿过圆垒滑出后线。'],
+    ['Short of the hog line, so it comes off. No argument there.', '没过前掷线，按规则移除，没什么可争议的。'],
+    ['Wide the whole way. The curl never arrived.', '全程偏外，旋转始终没起作用。'],
   ],
   score: [
-    ['{team} scores {points}! The crowd loves that!', '{team} 得 {points} 分！观众沸腾了！'],
-    ['Points on the board for {team} — {points} of them!', '{team} 记分牌添分——整整 {points} 分！'],
-    ['That end belongs to {team}, {points} points to the good.', '这一局属于 {team}，净得 {points} 分。'],
+    ['{team} takes {points}. Hammer changes ends.', '{team} 得 {points} 分，后手易主。'],
+    ['Counted: {points} for {team}. The measure was not needed.', '计分确认：{team} 得 {points} 分，不需要量壶。'],
+    ['{team} scores {points} in that end.', '{team} 这一局得 {points} 分。'],
   ],
   blank: [
-    ['A blank end. Honours even, hammer stays put.', '空局，双方无分，后手保留。'],
-    ['Nobody scores. A tactical stalemate on the sheet.', '无人得分，冰面上的战术僵局。'],
+    ['Blank end. Hammer stays where it is.', '空局，后手不变。'],
+    ['No score. Both skips will take that and reset.', '无人得分，双方队长都会接受，重新布局。'],
   ],
   matchEnd: [
-    ['That is the match! What a night of curling!', '比赛结束！多么精彩的一夜！'],
-    ['Full time on the Aurora Sheet — the crowd rises as one!', '极光冰场终场哨响——全场起立！'],
+    ['That is the match. Handshakes at the hack, as usual.', '比赛结束，照例在起滑器处握手。'],
+    ['Four ends done. The sheet goes back to the ice crew.', '四局打完，冰道交还给制冰人员。'],
   ],
   replay: [
-    ['Let\u2019s see that again in the replay.', '让我们通过回放再看一次。'],
-    ['One more look — the director insists.', '再看一遍——导播坚持要放。'],
+    ['One more look at the contact.', '再看一次撞击瞬间。'],
+    ['Replay, from the house camera.', '回放，圆垒机位。'],
   ],
 };
 
@@ -145,17 +144,17 @@ export class CommentaryBooth {
 // Rolling ticker copy, rebuilt from live match state each time it wraps.
 export function tickerItems(state, teams) {
   const items = [
-    'AURORA SPORTS LIVE',
+    'SHEET 3 · TUESDAY LEAGUE',
     `END ${Math.min(state.end, 4)} OF 4`,
     `${teams[0].name} ${state.scores[0]} — ${state.scores[1]} ${teams[1].name}`,
     `HAMMER: ${teams[state.hammer].name}`,
-    'CLOSEST TO THE BUTTON SCORES',
-    'SWEEP TO RUN FARTHER AND STRAIGHTER',
-    `DIFFICULTY: ${state.difficultyName || 'CLUB'}`,
-    '冰壶之夜 · 极光体育台直播中',
+    'CLOSEST TO THE BUTTON COUNTS',
+    'ICE PEBBLED 18:00 · RUNNING KEEN',
+    `OPPOSITION: ${state.difficultyName || 'CLUB NIGHT'}`,
+    '周二联赛 · 3 号冰道',
   ];
   if (state.endScores.length) {
     items.push('ENDS: ' + state.endScores.map((e, i) => `E${i + 1} ${e[0]}-${e[1]}`).join(' · '));
   }
-  return items.join('   ◆   ') + '   ◆   ';
+  return items.join('    ·    ') + '    ·    ';
 }

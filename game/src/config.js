@@ -29,20 +29,20 @@ export const STONES_PER_TEAM = 8;
 export const TEAMS = [
   {
     id: 0,
-    name: 'AZURE',
-    short: 'AZU',
-    colour: '#1677d2',
-    dark: '#0b4f8f',
-    light: '#8fd0ff',
+    name: 'MILL ROAD',
+    short: 'MILL',
+    colour: '#2e5f8a',
+    dark: '#1d405e',
+    light: '#a9c4d8',
     human: true,
   },
   {
     id: 1,
-    name: 'CRIMSON',
-    short: 'CRI',
-    colour: '#d63a4e',
-    dark: '#8f1d2f',
-    light: '#ffb3bd',
+    name: 'NORTH END',
+    short: 'NORTH',
+    colour: '#a83a3a',
+    dark: '#722626',
+    light: '#d8a9a9',
     human: false,
   },
 ];
@@ -50,9 +50,9 @@ export const TEAMS = [
 // Shot presets only mark a suggested weight band on the power meter;
 // the player is always free to throw any weight.
 export const SHOT_PRESETS = [
-  { key: '1', name: 'GUARD', power: 0.30, note: 'sit in front of the house' },
-  { key: '2', name: 'DRAW', power: 0.37, note: 'slide to the button' },
-  { key: '3', name: 'TAKEOUT', power: 0.80, note: 'remove a rival stone' },
+  { key: '1', name: 'GUARD', power: 0.30, note: 'covers the house' },
+  { key: '2', name: 'DRAW', power: 0.37, note: 'weight to the tee' },
+  { key: '3', name: 'TAKEOUT', power: 0.80, note: 'hit and stay' },
 ];
 
 export const PHYSICS = {
@@ -72,9 +72,9 @@ export const PHYSICS = {
 // Difficulty tunes the Crimson skip's execution error and thinking time,
 // never the physics: every level plays on the same ice as the player.
 export const DIFFICULTIES = [
-  { id: 'rookie', name: 'ROOKIE', note: 'learn the ice', wobble: 2.1, aimTime: 0.9 },
-  { id: 'club', name: 'CLUB', note: 'a fair match', wobble: 1.0, aimTime: 1.15 },
-  { id: 'pro', name: 'PRO SKIP', note: 'ruthless lines', wobble: 0.45, aimTime: 1.35 },
+  { id: 'rookie', name: 'FIRST SEASON', note: 'still finding the weight', wobble: 2.1, aimTime: 0.9 },
+  { id: 'club', name: 'CLUB NIGHT', note: 'a fair game, most weeks', wobble: 1.0, aimTime: 1.15 },
+  { id: 'pro', name: 'THURSDAY SKIP', note: 'calls the peel, makes it', wobble: 0.45, aimTime: 1.35 },
 ];
 
 export function powerToSpeed(power) {
