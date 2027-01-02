@@ -1,7 +1,9 @@
 // Sound for the club sheet: a recorded audio pack supplied with the
-// game (opening ident, recap theme, "Gold at the Finish Line" as a
-// full-length BGM crossfaded into a seamless loop, a
-// victory stinger, granite slide and brush loops, tiered collision
+// game (a 12-second opening cut from "Gold at the Finish Line", the
+// recap theme crossfaded into a seamless loop as the match BGM —
+// replays and the scorecard simply lift that same loop rather than
+// restarting it — a victory stinger, granite slide and brush loops,
+// tiered collision
 // clacks, score chimes, and crowd gasps and cheers kept for the
 // moments that earn them), shipped as Opus files in game/audio/
 // and decoded with Web Audio. The single-file build inlines the
@@ -23,7 +25,7 @@
 // crossfade, so two music tracks never overlap.
 
 const SAMPLES = [
-  'opening', 'recap', 'bgm', 'victory',
+  'opening', 'bgm', 'victory',
   'slide', 'sweep', 'sweep-single',
   'hit-light', 'hit-light-2', 'hit-medium', 'hit-medium-2',
   'hit-heavy', 'hit-heavy-2', 'release',
@@ -31,7 +33,7 @@ const SAMPLES = [
   'gasp', 'cheer',
 ];
 
-const BGM_LEVEL = { menu: 0.09, match: 0.16, banner: 0.08 };
+const BGM_LEVEL = { menu: 0.09, match: 0.16, replay: 0.24, banner: 0.22 };
 
 export class RinkAudio {
   constructor() {
@@ -241,12 +243,16 @@ export class RinkAudio {
     } else if (this.scene === 'match') {
       this.playMusic('bgm', { loop: true, level: BGM_LEVEL.match, fade: 1.1 });
     } else if (this.scene === 'replay') {
-      this.playMusic('recap', { level: 0.4, fade: 0.5 });
+      // The recap theme is the BGM now: lift the loop, never restart it.
+      this.playMusic('bgm', { loop: true, level: BGM_LEVEL.replay, fade: 0.5 });
     } else if (this.scene === 'banner' || this.scene === 'over') {
       // Player took the end (or the match): victory stinger.
-      // Otherwise the recap theme under the scorecard.
-      const track = opts.playerScored ? 'victory' : 'recap';
-      this.playMusic(track, { level: 0.48, fade: 0.6 });
+      // Otherwise the BGM loop lifts a little under the scorecard.
+      if (opts.playerScored) {
+        this.playMusic('victory', { level: 0.48, fade: 0.6 });
+      } else {
+        this.playMusic('bgm', { loop: true, level: BGM_LEVEL.banner, fade: 0.6 });
+      }
     }
   }
 

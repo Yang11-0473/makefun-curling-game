@@ -113,12 +113,12 @@ never change; only the furniture around them does.
   gasp only on heavy contact or a stone leaving play. There is
   no crowd murmur bed; between stones the rink is quiet.
 - **Sound**: a recorded pack made for the game and supplied with
-  it, encoded as Opus in `game/audio/` (about 1.8 MB): an opening
-  broadcast ident on the cover, "Gold at the Finish Line" as the
-  match BGM — a full-length track crossfaded into a seamless loop,
-  kept low and ducking while a stone travels — a recap theme over
-  replays and the scorecard, and a victory stinger when you take
-  an end or the match. Granite slide and brush loops follow the
+  it, encoded as Opus in `game/audio/` (about 0.44 MB): a
+  12-second opening cut from "Gold at the Finish Line" on the
+  cover, the recap theme crossfaded into a seamless loop as the
+  match BGM — kept low and ducking while a stone travels, lifted
+  a little over replays and the scorecard rather than restarted —
+  and a victory stinger when you take an end or the match. Granite slide and brush loops follow the
   stone (brushes pulsed at the 3.5 Hz stroke tempo), collisions
   are tiered light/medium/heavy by impact strength with two
   recorded variants per tier alternating, and the gold-band tick
