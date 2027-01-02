@@ -28,7 +28,7 @@ const WOOD = '#8a6a4a';
 // Chosen in Settings, night by default.
 const THEMES = {
   dark: {
-    surround: '#171d1a', boards: '#26302b', ice: '#e9ebe4', paper: '#efe9da', paperRgb: '239,233,218',
+    surround: '#171d1a', boards: '#26302b', ice: '#e6eef0', paper: '#efe9da', paperRgb: '239,233,218',
     sponsorA: '#232b27', sponsorB: '#20271f',
     chromeInk: '#e6e2d6', accent: '#a9c4d8',
     bar: (a) => `rgba(20,25,22,${a})`,
@@ -157,49 +157,50 @@ function pebble(ctx) {
   ctx.beginPath();
   ctx.rect(SHEET.left, SHEET.top, SHEET.right - SHEET.left, SHEET.bottom - SHEET.top);
   ctx.clip();
-  // Uneven tone: broad, very faint patches where the flood froze thinner.
-  for (let i = 0; i < 26; i++) {
+  // Uneven tone: subtle cool frost patches where the flood froze thinner.
+  for (let i = 0; i < 18; i++) {
     const x = SHEET.left + rand() * (SHEET.right - SHEET.left);
     const y = SHEET.top + rand() * (SHEET.bottom - SHEET.top);
-    ctx.fillStyle = rand() > 0.5 ? 'rgba(180,190,185,0.10)' : 'rgba(255,255,255,0.12)';
+    ctx.fillStyle = rand() > 0.5 ? 'rgba(165,188,196,0.06)' : 'rgba(255,255,255,0.14)';
     ctx.beginPath();
-    ctx.ellipse(x, y, 60 + rand() * 150, 18 + rand() * 42, rand() * 0.6 - 0.3, 0, Math.PI * 2);
+    ctx.ellipse(x, y, 70 + rand() * 160, 18 + rand() * 44, rand() * 0.5 - 0.25, 0, Math.PI * 2);
     ctx.fill();
   }
-  for (let i = 0; i < 2600; i++) {
+  // Crisp cold pebble droplets with lighter contrast so ice stays clean.
+  for (let i = 0; i < 1900; i++) {
     const x = SHEET.left + rand() * (SHEET.right - SHEET.left);
     const y = SHEET.top + rand() * (SHEET.bottom - SHEET.top);
-    const r = 0.7 + rand() * 1.7;
-    ctx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.45)' : 'rgba(150,165,160,0.32)';
+    const r = 0.65 + rand() * 1.35;
+    ctx.fillStyle = rand() > 0.42 ? 'rgba(255,255,255,0.48)' : 'rgba(148,170,178,0.16)';
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
   }
-  // Skate scratches: short, mostly lengthwise, denser near hack and house.
+  // Delicate skate scratches: mostly lengthwise, softer and more glassy.
   ctx.lineCap = 'round';
-  for (let i = 0; i < 420; i++) {
+  for (let i = 0; i < 280; i++) {
     const nearEnd = rand() > 0.55;
     const x = nearEnd
       ? (rand() > 0.5 ? SHEET.hackX + rand() * 260 - 60 : HOUSE.x + rand() * 320 - 200)
       : SHEET.left + rand() * (SHEET.right - SHEET.left);
     const y = SHEET.centreY + (rand() - 0.5) * (SHEET.bottom - SHEET.top) * 0.92;
-    const len = 14 + rand() * 64;
-    const tilt = (rand() - 0.5) * 0.22;
-    ctx.strokeStyle = rand() > 0.45 ? 'rgba(255,255,255,0.35)' : 'rgba(140,155,150,0.28)';
-    ctx.lineWidth = 0.8 + rand() * 0.9;
+    const len = 16 + rand() * 68;
+    const tilt = (rand() - 0.5) * 0.16;
+    ctx.strokeStyle = rand() > 0.4 ? 'rgba(255,255,255,0.34)' : 'rgba(138,162,172,0.15)';
+    ctx.lineWidth = 0.7 + rand() * 0.7;
     ctx.beginPath();
     ctx.moveTo(x, y);
     ctx.lineTo(x + len, y + len * tilt);
     ctx.stroke();
   }
-  // Scuff arcs around the house where stones get dragged out between ends.
-  for (let i = 0; i < 34; i++) {
+  // Subtle scuff arcs around the house where stones get dragged out.
+  for (let i = 0; i < 24; i++) {
     const a = rand() * Math.PI * 2;
     const r = 60 + rand() * 110;
-    ctx.strokeStyle = 'rgba(150,160,155,0.20)';
-    ctx.lineWidth = 1.4 + rand() * 1.6;
+    ctx.strokeStyle = 'rgba(145,168,176,0.12)';
+    ctx.lineWidth = 1.2 + rand() * 1.2;
     ctx.beginPath();
-    ctx.arc(HOUSE.x, HOUSE.y, r, a, a + 0.25 + rand() * 0.5);
+    ctx.arc(HOUSE.x, HOUSE.y, r, a, a + 0.25 + rand() * 0.45);
     ctx.stroke();
   }
   ctx.restore();
@@ -228,32 +229,48 @@ function drawSheet(ctx, time) {
     ctx.strokeStyle = P.text(0.18);
     ctx.lineWidth = 1;
     ctx.strokeRect(x - 132, SHEET.top - 17, 264, 15);
-    ctx.fillStyle = P.text(0.55);
+    ctx.fillStyle = P.text(0.74);
     ctx.fillText(name, x, SHEET.top - 6);
   });
 
-
-  // Ice: flat off-white, slightly grey-green, texture does the work.
+  // Ice base with subtle overhead fluorescent sheen and recessed edges.
   ctx.fillStyle = P.ice;
+  ctx.fillRect(SHEET.left, SHEET.top, SHEET.right - SHEET.left, SHEET.bottom - SHEET.top);
+  const sheen = ctx.createLinearGradient(0, SHEET.top, 0, SHEET.bottom);
+  sheen.addColorStop(0, 'rgba(130,158,170,0.13)');
+  sheen.addColorStop(0.14, 'rgba(255,255,255,0.08)');
+  sheen.addColorStop(0.42, 'rgba(255,255,255,0.22)');
+  sheen.addColorStop(0.58, 'rgba(255,255,255,0.22)');
+  sheen.addColorStop(0.86, 'rgba(255,255,255,0.06)');
+  sheen.addColorStop(1, 'rgba(120,148,160,0.15)');
+  ctx.fillStyle = sheen;
   ctx.fillRect(SHEET.left, SHEET.top, SHEET.right - SHEET.left, SHEET.bottom - SHEET.top);
   pebble(ctx);
 
-  // House rings, painted under the lines. Muted, a season's worth of
-  // resurfacing over them.
-  const ringColours = ['#2e5f8a', '#eef0e9', '#a83a3a', '#eef0e9'];
+  // House rings sealed under a thin glaze of ice.
+  const ringColours = ['#2c6291', '#f0f5f7', '#b23b3b', '#f0f5f7'];
   HOUSE.rings.forEach((r, i) => {
     ctx.fillStyle = ringColours[i];
     ctx.beginPath();
     ctx.arc(HOUSE.x, HOUSE.y, r, 0, Math.PI * 2);
     ctx.fill();
   });
-  ctx.strokeStyle = 'rgba(40,55,50,0.35)';
+  ctx.strokeStyle = 'rgba(34,54,62,0.28)';
   ctx.lineWidth = 1.2;
   HOUSE.rings.forEach((r) => {
     ctx.beginPath();
     ctx.arc(HOUSE.x, HOUSE.y, r, 0, Math.PI * 2);
     ctx.stroke();
   });
+  // Thin translucent glaze over the house paint for under-ice depth.
+  const glaze = ctx.createRadialGradient(HOUSE.x - 36, HOUSE.y - 44, 12, HOUSE.x, HOUSE.y, HOUSE.rings[0] + 8);
+  glaze.addColorStop(0, 'rgba(255,255,255,0.20)');
+  glaze.addColorStop(0.65, 'rgba(232,243,248,0.10)');
+  glaze.addColorStop(1, 'rgba(232,243,248,0.02)');
+  ctx.fillStyle = glaze;
+  ctx.beginPath();
+  ctx.arc(HOUSE.x, HOUSE.y, HOUSE.rings[0], 0, Math.PI * 2);
+  ctx.fill();
   // Worn paint: a few pale scuffs across the rings.
   ctx.save();
   ctx.beginPath();
@@ -311,21 +328,29 @@ function drawSheet(ctx, time) {
 
 function drawBrushTrail(ctx, state) {
   for (const mark of state.brushMarks) {
-    const alpha = Math.max(0, mark.life) * 0.30;
+    const life = Math.max(0, Math.min(1, mark.life));
+    const alpha = life * life * 0.34;
     ctx.save();
     ctx.translate(mark.x, mark.y);
     ctx.rotate(mark.angle);
-    ctx.fillStyle = `rgba(255,255,255,${alpha})`;
-    roundedRect(ctx, -22, -11, 44, 22, 11);
+    // Feathered glossy polish mark left on the pebble by sweeping.
+    const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 28);
+    glow.addColorStop(0, `rgba(255,255,255,${alpha + 0.14})`);
+    glow.addColorStop(0.55, `rgba(190,226,244,${alpha * 0.65})`);
+    glow.addColorStop(1, 'rgba(190,226,244,0)');
+    ctx.fillStyle = glow;
+    ctx.scale(1.25, 0.72);
+    ctx.beginPath();
+    ctx.arc(0, 0, 28, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = `rgba(120,180,220,${alpha + 0.08})`;
-    ctx.lineWidth = 2;
-    for (let i = -2; i <= 2; i++) {
-      ctx.beginPath();
-      ctx.moveTo(-26, i * 5);
-      ctx.lineTo(26, i * 5);
-      ctx.stroke();
-    }
+    // Subtle frost streak along the stroke direction.
+    ctx.strokeStyle = `rgba(255,255,255,${alpha * 0.9})`;
+    ctx.lineWidth = 1.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-16, 0);
+    ctx.lineTo(16, 0);
+    ctx.stroke();
     ctx.restore();
   }
 }
@@ -335,14 +360,22 @@ function drawStone(ctx, stone, highlighted) {
   ctx.save();
   ctx.translate(stone.x, stone.y);
 
-  // Contact shadow, soft and grey — arena light, not a spotlight.
-  ctx.fillStyle = 'rgba(35,45,42,0.28)';
+  // Grounded contact shadow + subtle directional arena cast shadow.
+  ctx.fillStyle = 'rgba(20,34,40,0.34)';
   ctx.beginPath();
-  ctx.ellipse(3, 6, STONE_RADIUS + 2, STONE_RADIUS - 3, 0, 0, Math.PI * 2);
+  ctx.ellipse(2.5, 6.5, STONE_RADIUS + 2.5, STONE_RADIUS - 2.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(20,34,40,0.16)';
+  ctx.beginPath();
+  ctx.arc(0, 1.5, STONE_RADIUS + 1.2, 0, Math.PI * 2);
   ctx.fill();
 
-  // Granite body: flat mid-grey with deterministic speckle, matte.
-  ctx.fillStyle = '#b9beb9';
+  // Granite body: subtle top-left directional lighting for crisp 3D volume.
+  const bodyGrad = ctx.createRadialGradient(-STONE_RADIUS * 0.35, -STONE_RADIUS * 0.38, 2, 0, 0, STONE_RADIUS * 1.08);
+  bodyGrad.addColorStop(0, '#d8e0de');
+  bodyGrad.addColorStop(0.55, '#b8c0bd');
+  bodyGrad.addColorStop(1, '#8c9693');
+  ctx.fillStyle = bodyGrad;
   ctx.beginPath();
   ctx.arc(0, 0, STONE_RADIUS, 0, Math.PI * 2);
   ctx.fill();
@@ -375,27 +408,41 @@ function drawStone(ctx, stone, highlighted) {
   ctx.arc(0, 0, STONE_RADIUS, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Running band.
-  ctx.strokeStyle = 'rgba(80,90,86,0.55)';
-  ctx.lineWidth = 3;
+  // Running band with subtle overhead-light rim highlight.
+  ctx.strokeStyle = 'rgba(70,82,82,0.50)';
+  ctx.lineWidth = 2.8;
   ctx.beginPath();
-  ctx.arc(0, 0, STONE_RADIUS - 3.5, 0, Math.PI * 2);
+  ctx.arc(0, 0, STONE_RADIUS - 3.2, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.42)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(0, 0, STONE_RADIUS - 2.2, Math.PI * 1.08, Math.PI * 1.72);
   ctx.stroke();
 
-  // Handle in the team colour, turning with the stone. Club stones are
-  // numbered; the number sits on the handle where the skip can read it.
+  // Handle in team colour, turning with the stone. Number sits on a
+  // clean central badge so the vertical grip never cuts through the digit.
   ctx.rotate(stone.angle);
   ctx.fillStyle = team.colour;
   ctx.beginPath();
-  ctx.arc(0, 0, 10.5, 0, Math.PI * 2);
+  ctx.arc(0, 0, 10.8, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = team.dark;
-  roundedRect(ctx, -3.2, -13, 6.4, 26, 3.2);
+  roundedRect(ctx, -3.2, -13.2, 6.4, 26.4, 3.2);
   ctx.fill();
-  ctx.fillStyle = 'rgba(239,233,218,0.92)';
-  ctx.font = `700 10px ${FONT}`;
+  // Clean centre badge for unmistakable stone number readability.
+  ctx.fillStyle = team.dark;
+  ctx.beginPath();
+  ctx.arc(0, 0, 6.9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+  ctx.rotate(-stone.angle); // keep digit upright while handle spins
+  ctx.fillStyle = '#f6f2e8';
+  ctx.font = `700 9.8px ${FONT}`;
   ctx.textAlign = 'center';
-  ctx.fillText(String(stone.number || ((stone.id || 0) % 8) + 1), 0, 3.5);
+  ctx.fillText(String(stone.number || ((stone.id || 0) % 8) + 1), 0, 3.4);
   ctx.restore();
 
   if (highlighted) {
@@ -426,25 +473,45 @@ function drawSweepers(ctx, state, time) {
     ctx.save();
     ctx.translate(bx, by);
     ctx.rotate(Math.atan2(uy, ux) + Math.PI / 2);
+    // Soft contact shadow under the brush head.
+    ctx.fillStyle = 'rgba(22,36,42,0.24)';
+    roundedRect(ctx, -24, -2, 50, 14, 5);
+    ctx.fill();
     // Brush head working the ice.
     ctx.fillStyle = WOOD;
-    roundedRect(ctx, -24, -7, 48, 14, 3);
+    roundedRect(ctx, -24, -7, 48, 14, 3.5);
     ctx.fill();
     ctx.fillStyle = '#2b332f';
-    roundedRect(ctx, -24, 3, 48, 5, 2);
+    roundedRect(ctx, -24, 3, 48, 5.5, 2.2);
     ctx.fill();
-    // Handle up to the sweeper's hands.
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    roundedRect(ctx, -22, -5.5, 44, 3, 1.5);
+    ctx.fill();
+    // Ferrule collar + handle up to the sweeper's hands.
+    ctx.strokeStyle = 'rgba(20,30,34,0.22)';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(1, -2);
+    ctx.lineTo(side * 16 + 1, -55);
+    ctx.stroke();
     ctx.strokeStyle = WOOD;
     ctx.lineWidth = 5;
-    ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(0, -4);
     ctx.lineTo(side * 16, -58);
     ctx.stroke();
+    ctx.fillStyle = '#3c4642';
+    ctx.beginPath();
+    ctx.arc(0, -4, 4.2, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = TEAMS[stone.team].colour;
     ctx.beginPath();
     ctx.arc(side * 16, -62, 9, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
     ctx.restore();
   }
 }
@@ -614,10 +681,13 @@ function drawSlimBar(ctx, state) {
   ctx.fillText('–', 632, cy);
   // Hammer marker: a small filled dot above the hammer team's name.
   const hammerX = state.hammer === 0 ? 540 : 744;
-  ctx.fillStyle = '#b08a4f';
+  ctx.fillStyle = '#c89b54';
   ctx.beginPath();
-  ctx.arc(hammerX, 19, 3.5, 0, Math.PI * 2);
+  ctx.arc(hammerX, 20.5, 3.8, 0, Math.PI * 2);
   ctx.fill();
+  ctx.strokeStyle = 'rgba(255,245,220,0.5)';
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
   ctx.font = `500 10px ${FONT}`;
   ctx.fillStyle = P.text(0.6);
   ctx.fillText(tr(state, 'hammer'), hammerX, 48);
@@ -761,17 +831,20 @@ function drawTicker(ctx, state, time) {
 function drawLowerThird(ctx, state) {
   const item = state.commentary;
   if (!item) return;
-  const slide = Math.min(1, item.age / 0.32);
+  const slide = Math.min(1, item.age / 0.24);
   const ease = 1 - (1 - slide) * (1 - slide);
-  const fadeOut = Math.min(1, Math.max(0, (item.ttl - item.age) / 0.4));
+  const fadeOut = Math.min(1, Math.max(0, (item.ttl - item.age) / 0.25));
   const x = 52 - (1 - ease) * 90;
   const y = 532;
   const w = 620;
   ctx.save();
   ctx.globalAlpha = Math.min(ease, fadeOut);
-  ctx.fillStyle = P.bar(0.94);
+  ctx.fillStyle = P.bar(0.96);
   roundedRect(ctx, x, y, w, 76, 6);
   ctx.fill();
+  ctx.strokeStyle = P.stroke(0.32);
+  ctx.lineWidth = 1;
+  ctx.stroke();
   ctx.fillStyle = item.accent || '#b08a4f';
   ctx.fillRect(x, y, 8, 76);
   ctx.fillStyle = P.text(0.65);
@@ -1002,8 +1075,21 @@ function drawSlimPanel(ctx, state) {
   ctx.font = `600 12px ${FONT}`;
   ctx.textAlign = 'right';
   if (state.phase === 'sliding') {
-    ctx.fillStyle = state.sweeping ? '#7d9b8a' : P.stroke(0.8);
-    ctx.fillText(state.sweeping ? tr(state, 'sweeping') : tr(state, 'sweepHint'), meter.x + meter.w, 702);
+    const label = state.sweeping ? tr(state, 'sweeping') : tr(state, 'sweepHint');
+    if (state.sweeping) {
+      const tw = ctx.measureText(label).width;
+      ctx.fillStyle = 'rgba(110,196,178,0.22)';
+      roundedRect(ctx, meter.x + meter.w - tw - 16, 688, tw + 16, 18, 9);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(110,196,178,0.68)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = '#a8eee0';
+      ctx.fillText(label, meter.x + meter.w - 8, 701);
+    } else {
+      ctx.fillStyle = P.stroke(0.85);
+      ctx.fillText(label, meter.x + meter.w, 702);
+    }
   } else {
     const turnText = (state.aimLocked ? '🔒 ' : '') + tr(state, state.spin < 0 ? 'turnIn' : 'turnOut');
     ctx.fillStyle = state.aimLocked ? '#b08a4f' : P.accent;
@@ -1499,20 +1585,37 @@ export function drawScene(ctx, state, time) {
   }
   drawSweepers(ctx, state, time);
 
-  // Particles from stone contact.
+  // Ice chips and sparks from stone contact & sweeping.
   for (const p of state.particles) {
-    ctx.fillStyle = `rgba(255,255,255,${Math.max(0, p.life) * 0.9})`;
+    const a = Math.max(0, Math.min(1, p.life));
+    const speed = Math.hypot(p.vx || 0, p.vy || 0);
+    if (speed > 25) {
+      ctx.strokeStyle = `rgba(255,248,225,${a * 0.85})`;
+      ctx.lineWidth = Math.max(1.2, p.r * 0.95);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x - p.vx * 0.028, p.y - p.vy * 0.028);
+      ctx.stroke();
+    }
+    ctx.fillStyle = `rgba(255,255,255,${a * 0.92})`;
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Impact flash rings expanding from stone contact.
+  // Concentric impact shockwave rings expanding from stone contact.
   for (const flash of state.flashes) {
-    ctx.strokeStyle = `rgba(176,138,79,${Math.max(0, flash.life) * 0.85})`;
-    ctx.lineWidth = 3;
+    const a = Math.max(0, Math.min(1, flash.life));
+    ctx.strokeStyle = `rgba(218,176,98,${a * 0.92})`;
+    ctx.lineWidth = 2.8;
     ctx.beginPath();
     ctx.arc(flash.x, flash.y, flash.r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(255,255,255,${a * 0.65})`;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(flash.x, flash.y, flash.r * 1.28, 0, Math.PI * 2);
     ctx.stroke();
   }
   ctx.restore();

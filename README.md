@@ -22,10 +22,10 @@ and set like a printed programme; the hierarchy is in the layout.
 
 ## Screenshots
 
-| Pick the opposition | Sweeping |
+| Sweeping | Contact |
 | --- | --- |
 | ![Sweeping](screenshots/1-sweep.jpg) | ![Contact](screenshots/2-contact.jpg) |
-| Contact | Scorecard |
+| Pick the opposition | Scorecard |
 | ![Pick the opposition](screenshots/3-mode.jpg) | ![Scorecard](screenshots/4-scorecard.jpg) |
 
 ## Play
